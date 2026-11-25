@@ -77,6 +77,7 @@ h1 {
 .br-m { display: inline; }
 @media (min-width: 560px) { .br-m { display: none; } }
 .lede { margin: 16px auto 0; max-width: 28em; font-size: 19px; color: var(--ink-2); }
+.race-summary { margin: 12px auto 0; max-width: 38em; color: var(--ink-2); }
 
 /* 對戰卡：左橘右藍，中間 VS */
 .card-vs { display: grid; gap: 0; position: relative; }

@@ -39,6 +39,9 @@ jobs:
         if: github.event_name != 'push'
         run: python scripts/update_xjack.py
 
+      - name: 產生首頁最新賽況
+        run: python scripts/render_homepage.py
+
       - name: 有新資料就 commit
         id: commit
         if: github.event_name != 'push'

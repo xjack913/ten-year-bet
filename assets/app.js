@@ -407,7 +407,7 @@
     if (m) tip.append(row(css.getPropertyValue("--mil"), pct(m.r), "岳母"));
     const ip = cs.st.idx && cs.st.idx.byDay.get(p.d);
     if (ip) {
-      tip.append(row(css.getPropertyValue("--idx"), pct(ip.r), "加權指數", `${money(ip.close)} 點`));
+      tip.append(row(css.getPropertyValue("--idx"), pct(ip.r), "加權指數", `${ip.close.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} 點`));
       cs.hlIdx.setAttribute("cx", x); cs.hlIdx.setAttribute("cy", cs.Y(ip.r)); cs.hlIdx.setAttribute("visibility", "visible");
     } else {
       cs.hlIdx.setAttribute("visibility", "hidden");

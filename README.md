@@ -11,6 +11,7 @@ https://bet.xjack.tw
 | `data/config.json` | 我的起算日、配置、起算收盤價 | 開賽時寫定，不再改 |
 | `data/prices.csv` | 0050、009826 每日收盤價（臺灣證券交易所） | GitHub Actions，每個交易日收盤後（見下方「每日更新排程」） |
 | `data/dividends.csv` | 除息紀錄（臺灣證券交易所除權除息計算結果表） | 同上 |
+| `data/taiex.csv` | 發行量加權股價指數每日收盤（臺灣證券交易所），只用來在走勢圖畫比較線 | 同上 |
 | `data/xjack.json` | 我的每日淨值與持股（網頁讀這個） | 同上，由 `scripts/update_xjack.py` 產生 |
 | `data/settlements.json` | 每局結算：雙方淨值 | 每局結算時手動填 |
 

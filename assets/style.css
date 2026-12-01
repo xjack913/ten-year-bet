@@ -24,6 +24,7 @@
 
   --me: #2E5C9A;
   --mil: #D9531E;
+  --idx: #5F6B7A;
   --up: #C62828;
   --down: #1B7A3A;
 
@@ -358,6 +359,7 @@ h1 {
 .legend li { display: flex; align-items: center; gap: 8px; }
 .lk { display: inline-block; width: 22px; height: 3px; border-radius: 2px; }
 .lk-me { background: var(--me); }
+.lk-idx { background: var(--idx); height: 2px; }
 .lk-mil { height: 12px; background: radial-gradient(circle at 50% 50%, var(--mil) 0 5px, transparent 5.5px), linear-gradient(90deg, var(--mil) 0 30%, transparent 30% 70%, var(--mil) 70%) center / 100% 2px no-repeat; }
 .chart { position: relative; height: 320px; margin-top: 4px; touch-action: pan-y; }
 @media (min-width: 720px) { .chart { height: 360px; } }
@@ -370,6 +372,11 @@ h1 {
 .chart .dot { stroke: var(--card); stroke-width: 2; }
 .chart .dot-me { fill: var(--me); }
 .chart .dot-mil { fill: var(--mil); }
+.chart .line-idx { fill: none; stroke: var(--idx); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .dot-idx { fill: var(--idx); }
+.chart .end-label { paint-order: stroke; stroke: var(--card); stroke-width: 4px; stroke-linejoin: round; }
+.chart .idx-label { fill: var(--idx); }
+.chart .idx-label .end-label-sub { fill: var(--idx); }
 .chart .reveal { fill: var(--card); stroke: var(--mil); stroke-width: 2; stroke-dasharray: 3 3; }
 .chart .reveal-q { fill: var(--orange-text); font-family: var(--f-num); font-weight: 900; font-size: 15px; }
 .chart .end-label { fill: var(--ink); font-size: 15px; font-weight: 700; font-family: var(--f-zh); }
@@ -393,6 +400,7 @@ h1 {
 .tip .t-row b { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .tip .t-row span { color: #C9D3E0; }
 .tip .t-key { width: 14px; height: 3px; border-radius: 2px; flex: none; }
+.tip .t-row .t-detail { margin-left: auto; padding-left: 12px; color: #fff; font-variant-numeric: tabular-nums; }
 
 /* 規則 */
 .rules dl { margin: 16px 0 0; display: grid; grid-template-columns: 3.6em 1fr; gap: 14px 12px; }

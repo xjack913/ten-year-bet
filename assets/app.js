@@ -31,6 +31,20 @@
   }
 
   // ---------- 資料整理 ----------
+  // 加權指數：以起算日收盤為 0%，只留叉傑克也有資料的交易日，兩條線才對得齊
+  function deriveIndex(csv, series) {
+    const close = new Map();
+    for (const line of csv.trim().split(/\r?\n/).slice(1)) {
+      const [d, c] = line.split(",");
+      if (d && c) close.set(d, Number(c));
+    }
+    const base = close.get(series[0].d);
+    if (!base) return null;
+    const pts = series.filter((p) => close.has(p.d))
+      .map((p) => ({ d: p.d, t: p.t, close: close.get(p.d), r: close.get(p.d) / base - 1 }));
+    return pts.length > 1 ? { base, pts, byDay: new Map(pts.map((p) => [p.d, p])) } : null;
+  }
+
   function derive(x, s) {
     const base = s.nav_base;
     const series = x.series.map(([d, nav]) => ({ d, t: parseDay(d), nav, r: nav / base - 1 }));
@@ -266,7 +280,8 @@
 
     const t0 = start.t;
     const t1 = Math.max(series[series.length - 1].t, current ? parseDay(current.end) : 0, milPts[milPts.length - 1].t);
-    const vals = series.map((p) => p.r).concat(milPts.map((p) => p.r), [0]);
+    const idxPts = st.idx ? st.idx.pts : [];
+    const vals = series.map((p) => p.r).concat(milPts.map((p) => p.r), idxPts.map((p) => p.r), [0]);
     let lo = Math.min(...vals), hi = Math.max(...vals);
     const minHalf = 0.02;
     if (hi - lo < minHalf * 2) { const mid = (hi + lo) / 2; lo = Math.min(lo, mid - minHalf); hi = Math.max(hi, mid + minHalf); }
@@ -311,6 +326,12 @@
     if (milPts.length > 1) {
       svg.append(sv("path", { class: "line-mil", d: milPts.map((p, i) => `${i ? "L" : "M"}${X(p.t).toFixed(1)},${Y(p.r).toFixed(1)}`).join("") }));
     }
+    // 加權指數：比較用，壓在叉傑克底下
+    if (idxPts.length > 1) {
+      svg.append(sv("path", { class: "line-idx", d: idxPts.map((p, i) => `${i ? "L" : "M"}${X(p.t).toFixed(1)},${Y(p.r).toFixed(1)}`).join("") }));
+      const ie = idxPts[idxPts.length - 1];
+      svg.append(sv("circle", { class: "dot dot-idx", cx: X(ie.t), cy: Y(ie.r), r: 4 }));
+    }
     // 叉傑克：每日
     if (series.length > 1) {
       svg.append(sv("path", { class: "line-me", d: series.map((p, i) => `${i ? "L" : "M"}${X(p.t).toFixed(1)},${Y(p.r).toFixed(1)}`).join("") }));
@@ -323,13 +344,16 @@
     const labels = [];
     if (series.length > 1) labels.push({ x: X(end.t), y: Y(end.r), name: "叉傑克", v: pct(end.r) });
     if (milPts.length > 1) { const m = milPts[milPts.length - 1]; labels.push({ x: X(m.t), y: Y(m.r), name: "岳母", v: pct(m.r) }); }
-    if (labels.length === 2 && Math.abs(labels[0].y - labels[1].y) < 30) {
-      const [a, b] = labels[0].y <= labels[1].y ? labels : [labels[1], labels[0]];
-      a.dy = -12; b.dy = 22;
+    if (idxPts.length > 1) { const ie = idxPts[idxPts.length - 1]; labels.push({ x: X(ie.t), y: Y(ie.r), name: "加權指數", v: pct(ie.r), cls: "end-label idx-label" }); }
+    // 標籤文字基線先放在點的上方，太近就往下推開
+    const byY = labels.map((L) => ({ L, ty: L.y - 10 })).sort((a, b) => a.ty - b.ty);
+    for (let i = 1; i < byY.length; i++) {
+      if (byY[i].ty - byY[i - 1].ty < 22) byY[i].ty = byY[i - 1].ty + 22;
     }
+    for (const o of byY) o.L.dy = o.ty - o.L.y;
     for (const L of labels) {
-      const right = L.x > W - M.right - 130;
-      const t = sv("text", { class: "end-label", x: L.x + (right ? -10 : 10), y: L.y + (L.dy ?? -10), "text-anchor": right ? "end" : "start" });
+      const right = L.x > W - M.right - 150;
+      const t = sv("text", { class: L.cls || "end-label", x: L.x + (right ? -10 : 10), y: L.y + (L.dy ?? -10), "text-anchor": right ? "end" : "start" });
       t.append(sv("tspan", {}, `${L.name} `), sv("tspan", { class: "end-label-sub" }, L.v));
       svg.append(t);
     }
@@ -342,12 +366,13 @@
     // 互動：十字線＋提示
     const xh = sv("line", { class: "xhair", y1: M.top, y2: M.top + ph, visibility: "hidden" });
     const hl = sv("circle", { class: "dot dot-me", r: 5, visibility: "hidden" });
+    const hlIdx = sv("circle", { class: "dot dot-idx", r: 4, visibility: "hidden" });
     const hit = sv("rect", { class: "hit", x: M.left, y: M.top, width: pw, height: ph, tabindex: 0,
       "aria-label": "走勢圖互動區，可用左右鍵逐日查看" });
-    svg.append(xh, hl, hit);
+    svg.append(xh, hlIdx, hl, hit);
 
     box.replaceChildren(svg);
-    chartState = { st, series, milPts, X, Y, xh, hl, hit, svg, idx: series.length - 1 };
+    chartState = { st, series, milPts, X, Y, xh, hl, hlIdx, hit, svg, idx: series.length - 1 };
     bindChart();
   }
 
@@ -368,16 +393,25 @@
     const tip = $("tip");
     tip.replaceChildren();
     tip.append(el("div", { class: "t-date" }, fmtDay(p.d)));
-    const row = (color, value, name) => {
+    const row = (color, value, name, detail) => {
       const r = el("div", { class: "t-row" });
       const k = el("span", { class: "t-key" }); k.style.background = color;
       r.append(k, el("b", {}, value), el("span", {}, name));
+      if (detail) r.append(el("span", { class: "t-detail" }, detail));
       return r;
     };
     const css = getComputedStyle(document.documentElement);
-    tip.append(row(css.getPropertyValue("--me"), pct(p.r), "叉傑克"));
+    const asset = cs.st.capital ? `資產 ${int(Math.round(cs.st.capital * p.nav / cs.st.base))} 元` : null;
+    tip.append(row(css.getPropertyValue("--me"), pct(p.r), "叉傑克", asset));
     const m = cs.milPts.find((q) => q.d === p.d);
     if (m) tip.append(row(css.getPropertyValue("--mil"), pct(m.r), "岳母"));
+    const ip = cs.st.idx && cs.st.idx.byDay.get(p.d);
+    if (ip) {
+      tip.append(row(css.getPropertyValue("--idx"), pct(ip.r), "加權指數", `${money(ip.close)} 點`));
+      cs.hlIdx.setAttribute("cx", x); cs.hlIdx.setAttribute("cy", cs.Y(ip.r)); cs.hlIdx.setAttribute("visibility", "visible");
+    } else {
+      cs.hlIdx.setAttribute("visibility", "hidden");
+    }
     tip.hidden = false;
 
     if (clientX == null) {
@@ -398,6 +432,7 @@
     if (!chartState) return;
     chartState.xh.setAttribute("visibility", "hidden");
     chartState.hl.setAttribute("visibility", "hidden");
+    chartState.hlIdx.setAttribute("visibility", "hidden");
     $("tip").hidden = true;
   }
 
@@ -751,6 +786,12 @@
         fetch("data/settlements.json", opts).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }),
       ]);
       const st = derive(x, s);
+      st.capital = x.capital;
+      // 加權指數只是比較線，抓不到就不畫，不影響其他區塊
+      st.idx = await fetch("data/taiex.csv", opts)
+        .then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); })
+        .then((txt) => deriveIndex(txt, st.series))
+        .catch((err) => { console.warn("加權指數載入失敗", err); return null; });
       renderBoard(st);
       renderCorners(st, x);
       renderCountdown(st);

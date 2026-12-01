@@ -128,6 +128,34 @@ def update_prices(cfg, codes, today):
     return prices
 
 
+def update_taiex(cfg, today):
+    """發行量加權股價指數每日收盤，寫進 data/taiex.csv，只給網頁畫比較線，不影響淨值。"""
+    start = date.fromisoformat(cfg["start_date"])
+    path = DATA / "taiex.csv"
+    closes = {}
+    if path.exists():
+        closes = {date.fromisoformat(r["date"]): float(r["close"]) for r in read_csv(path)}
+    first = max(closes) if closes else start
+
+    for y, m in month_range(first, today):
+        url = ("https://www.twse.com.tw/rwd/zh/TAIEX/MI_5MINS_HIST"
+               f"?date={y}{m:02d}01&response=json")
+        for row in fetch_twse(url):
+            d = roc_to_date(row[0])
+            if d < start:
+                continue
+            close = row[4].replace(",", "")
+            if close in ("--", ""):
+                continue
+            closes[d] = float(close)
+
+    if start not in closes:
+        fail(f"加權指數缺起算日 {start} 的收盤")
+    ordered = sorted(closes)
+    write_csv(path, ["date", "close"],
+              [{"date": d.isoformat(), "close": f"{closes[d]:.2f}"} for d in ordered])
+
+
 def update_dividends(cfg, codes, today):
     start = date.fromisoformat(cfg["start_date"])
     divs = {(date.fromisoformat(r["ex_date"]), r["code"]): float(r["cash"])
@@ -288,6 +316,7 @@ def main():
 
     prices = update_prices(cfg, codes, today)
     divs = update_dividends(cfg, codes, today)
+    update_taiex(cfg, today)
     result = compute(cfg, codes, prices, divs)
 
     out = DATA / "xjack.json"

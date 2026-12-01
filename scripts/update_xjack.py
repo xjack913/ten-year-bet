@@ -40,9 +40,12 @@ def fail(msg):
     sys.exit(1)
 
 
+RETRY_WAITS = (30, 60, 120, 240)  # 證交所擋連線通常要幾分鐘才解除，等短了重試也沒用
+
+
 def fetch_twse(url):
     last_err = None
-    for attempt in range(3):
+    for attempt in range(len(RETRY_WAITS) + 1):
         try:
             req = urllib.request.Request(url, headers=HEADERS)
             with urllib.request.urlopen(req, timeout=30, context=SSL_CTX) as resp:
@@ -55,7 +58,9 @@ def fetch_twse(url):
             last_err = payload.get("stat")
         except Exception as e:  # noqa: BLE001
             last_err = e
-        time.sleep(5 * (attempt + 1))
+        if attempt < len(RETRY_WAITS):
+            print(f"證交所沒回應（{last_err}），{RETRY_WAITS[attempt]} 秒後重試：{url}")
+            time.sleep(RETRY_WAITS[attempt])
     fail(f"證交所 API 失敗：{url}（{last_err}）")
 
 

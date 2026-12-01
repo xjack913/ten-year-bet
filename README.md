@@ -21,6 +21,8 @@ https://bet.xjack.tw
 
 靠 GitHub Actions 自己的 schedule：週一到週五 15:30（台北時間）。GitHub 的 schedule 常延遲好幾個小時（2026 年 10 月實際都在 20:30～01:00 之間才跑），所以網站通常是當天晚上才更新到當日收盤。重複跑沒關係，沒有新資料就不會 commit。
 
+證交所偶爾會暫時擋 GitHub 的連線（2026/12/1 遇過，連線被拒或回傳非資料頁面，幾分鐘到幾小時後恢復）。所以腳本遇到失敗會等 30 秒、1、2、4 分鐘重試，另外週二到週六早上 09:30 再排一次備援，前一晚沒更新成功就會補上。
+
 急著看今天的收盤價，可以到 Actions →「每日更新與部署」→ Run workflow 手動跑。
 
 Worker 裡留有準時觸發的程式（Cron Trigger 呼叫 GitHub API 跑這個 workflow），但目前沒開，因為要多放一把 GitHub token 在 Worker 裡。要開的話：建一把 fine-grained token（Repository access 只選 ten-year-bet，Permissions 只開 Actions: Read and write），在 `counter/` 執行 `npx wrangler secret put GH_TOKEN` 貼上，把 `wrangler.toml` 的 `[triggers]` 取消註解，再 `npx wrangler deploy`。

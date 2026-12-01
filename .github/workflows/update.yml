@@ -5,6 +5,8 @@ on:
     # GitHub 的 schedule 常延遲好幾個小時，網站通常當天晚上才更新；急著看就手動 Run workflow。
     # Cloudflare Worker（counter/）的準時觸發目前沒開，見 README「每日更新排程」。
     - cron: "30 7 * * 1-5" # 週一到週五 15:30（台北時間），證交所收盤資料已公布
+    # 備援：證交所偶爾會暫時擋 GitHub 的連線，前一晚失敗的話隔天早上再補一次；前一晚成功就不會有新 commit
+    - cron: "30 1 * * 2-6" # 週二到週六 09:30（台北時間）
   workflow_dispatch:
   push:
     branches: [main]

@@ -359,15 +359,34 @@ body { background: radial-gradient(ellipse at 50% 0, #16333a 0, transparent 630p
 .brand svg { color: var(--gold); width: 42px; }
 nav { gap: 40px; font-size: 16px; font-weight: 500; letter-spacing: .1em; }
 nav a { padding-block: 12px; }
-#theme-switch {
+#theme-picker { position:relative; z-index:5; }
+#theme-picker button {
   display:inline-flex; align-items:center; justify-content:center; gap:7px;
   min-height:44px; min-width:44px; padding:0 14px; border-radius:24px;
-  font:inherit; font-size:15px; background:var(--card); color:var(--ink);
-  border:1px solid var(--line); cursor:pointer;
+  font:inherit; font-size:15px; color:var(--ink); white-space:nowrap; cursor:pointer;
 }
-#theme-switch:hover { border-color:var(--gold); }
-#theme-switch svg { width:21px; fill:none; stroke:var(--gold); stroke-width:1.8; stroke-linecap:round; }
-[data-theme="light"] .sun, [data-theme="dark"] .moon { display:none; }
+#theme-switch { background:var(--card); border:1px solid var(--line); }
+#theme-switch:hover, #theme-switch[aria-expanded="true"] { border-color:var(--gold); }
+#theme-picker svg { width:21px; fill:none; stroke:var(--gold); stroke-width:1.8; stroke-linecap:round; }
+#theme-switch::after {
+  content:""; width:7px; height:7px; margin:-3px 1px 0 4px; transform:rotate(45deg);
+  border:solid var(--muted); border-width:0 1.5px 1.5px 0;
+}
+#theme-switch[aria-expanded="true"]::after { transform:rotate(225deg); margin-top:3px; }
+#theme-options {
+  position:absolute; right:0; top:calc(100% + 8px); width:176px; padding:6px;
+  background:var(--card); border:1px solid var(--line); border-radius:14px;
+  box-shadow:0 10px 24px #03131526;
+}
+#theme-options button {
+  display:flex; width:100%; gap:10px; justify-content:flex-start; padding:0 12px;
+  border:0; border-radius:8px; background:transparent;
+}
+#theme-options button:hover, #theme-options [aria-pressed="true"] { background:var(--slat); }
+#theme-options [aria-pressed="true"]::after {
+  content:""; margin:-4px 2px 0 auto; width:12px; height:7px; transform:rotate(-45deg);
+  border:solid var(--gold); border-width:0 0 2px 2px;
+}
 .top a:hover { color: var(--gold); }
 .arena { max-width: 1280px; }
 .headline { text-align: center; padding: 38px 0 30px; }
@@ -525,8 +544,8 @@ h1 b::after { content:""; position:absolute; right:-.55em; top:50%; transform:ro
   .brand { font-size:clamp(14px,4.2vw,22px); letter-spacing:.01em; gap:6px; }
   .brand svg { width:1.68em; }
   nav { font-size:clamp(13px,3.5vw,16px); gap:3vw; letter-spacing:0; }
-  #theme-switch { padding:0; }
-  #theme-switch span { display:none; }
+  #theme-picker #theme-switch { padding:0; }
+  #theme-switch span, #theme-switch::after { display:none; }
   .picked-count { flex-direction:column; align-items:flex-end; gap:3px; }
   .you-tag { font-size:13px; padding:4px 6px; gap:4px; }
   .data.bet-log td,.data.bet-log th { padding:10px 4px; font-size:14px; vertical-align:top; }

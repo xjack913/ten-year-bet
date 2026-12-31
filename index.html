@@ -38,10 +38,10 @@
   (() => {
     let theme;
     try { theme = localStorage.getItem("bet-theme"); } catch {}
-    if (theme !== "light" && theme !== "dark") {
-      theme = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
-    }
-    document.documentElement.dataset.theme = theme;
+    const preference = theme === "light" || theme === "dark" ? theme : "system";
+    const systemTheme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    document.documentElement.dataset.preference = preference;
+    document.documentElement.dataset.theme = preference === "system" ? systemTheme : preference;
   })();
 </script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231E3A5F'/%3E%3Ctext x='16' y='23' font-family='Arial' font-weight='900' font-size='19' fill='%23FF6B35' text-anchor='middle'%3E10%3C/text%3E%3C/svg%3E">
@@ -63,15 +63,29 @@
     </svg><span>跟岳母的十年之約</span></a>
     <nav aria-label="賽事導覽">
       <a href="#report">戰報</a><a href="#board-title">比數板</a><a href="#rules-title">規則</a>
-      <button id="theme-switch" type="button" hidden>
-        <svg class="sun" viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>
-        </svg>
-        <svg class="moon" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M21 14A9.2 9.2 0 0 1 10 3a9.2 9.2 0 1 0 11 11Z"/>
-        </svg>
-        <span></span>
-      </button>
+      <div id="theme-picker" hidden>
+        <button id="theme-switch" type="button" aria-expanded="false" aria-controls="theme-options"></button>
+        <div id="theme-options" role="group" aria-label="網站外觀" hidden>
+          <button type="button" value="system">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4M8 21h8"/>
+            </svg>
+            <span>跟隨系統</span>
+          </button>
+          <button type="button" value="light">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>
+            </svg>
+            <span>淺色</span>
+          </button>
+          <button type="button" value="dark">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 14A9.2 9.2 0 0 1 10 3a9.2 9.2 0 1 0 11 11Z"/>
+            </svg>
+            <span>深色</span>
+          </button>
+        </div>
+      </div>
     </nav>
   </div>
 </header>

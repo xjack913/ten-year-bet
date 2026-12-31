@@ -5,23 +5,64 @@
   const DAY = 86400000;
   const $ = (id) => document.getElementById(id);
 
-  const themeSwitch = $("theme-switch");
-  function applyTheme(theme) {
-    const light = theme === "light";
-    document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]').content = light ? "#f8f5ec" : "#08181d";
-    const next = light ? "深色" : "淺色";
-    themeSwitch.querySelector("span").textContent = next;
-    themeSwitch.title = `切換至${next}模式`;
-    themeSwitch.setAttribute("aria-label", themeSwitch.title);
+  function initThemePicker() {
+    const picker = $("theme-picker");
+    const trigger = $("theme-switch");
+    const options = $("theme-options");
+    const choices = options.querySelectorAll("button");
+    const system = matchMedia("(prefers-color-scheme: dark)");
+    const settings = document.documentElement.dataset;
+
+    function applyColors() {
+      const systemTheme = system.matches ? "dark" : "light";
+      settings.theme = settings.preference === "system" ? systemTheme : settings.preference;
+      document.querySelector('meta[name="theme-color"]').content = settings.theme === "light" ? "#f8f5ec" : "#08181d";
+    }
+    function selectTheme(preference) {
+      settings.preference = preference;
+      applyColors();
+      for (const choice of choices) {
+        const selected = choice.value === preference;
+        choice.setAttribute("aria-pressed", String(selected));
+        if (selected) {
+          const label = choice.querySelector("span");
+          trigger.replaceChildren(choice.querySelector("svg").cloneNode(true), label.cloneNode(true));
+          trigger.title = `網站外觀，目前${label.textContent}`;
+          trigger.setAttribute("aria-label", trigger.title);
+        }
+      }
+    }
+    function toggleOptions(open) {
+      options.hidden = !open;
+      trigger.setAttribute("aria-expanded", String(open));
+    }
+    selectTheme(settings.preference);
+    picker.hidden = false;
+    system.addEventListener("change", () => {
+      if (settings.preference === "system") applyColors();
+    });
+    trigger.addEventListener("click", () => toggleOptions(options.hidden));
+    for (const choice of choices) {
+      choice.addEventListener("click", () => {
+        selectTheme(choice.value);
+        toggleOptions(false);
+        trigger.focus();
+        try { localStorage.setItem("bet-theme", choice.value); } catch { /* 僅套用在本頁 */ }
+      });
+    }
+    picker.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && !options.hidden) {
+        toggleOptions(false);
+        trigger.focus();
+      }
+    });
+    function dismiss(event) {
+      if (!options.hidden && !picker.contains(event.target)) toggleOptions(false);
+    }
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("focusin", dismiss);
   }
-  applyTheme(document.documentElement.dataset.theme);
-  themeSwitch.hidden = false;
-  themeSwitch.addEventListener("click", () => {
-    const theme = document.documentElement.dataset.theme === "light" ? "dark" : "light";
-    applyTheme(theme);
-    try { localStorage.setItem("bet-theme", theme); } catch { /* 僅套用在本頁 */ }
-  });
+  initThemePicker();
 
   const parseDay = (s) => { const [y, m, d] = s.split("-").map(Number); return Date.UTC(y, m - 1, d); };
   const isoDay = (t) => new Date(t).toISOString().slice(0, 10);

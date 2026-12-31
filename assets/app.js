@@ -12,8 +12,9 @@
   const nextDay = (s) => isoDay(parseDay(s) + DAY);
   const todayTPE = () => new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
   const sign = (r) => (r > 0.00005 ? "+" : r < -0.00005 ? "−" : "");
-  const pct = (r, dp = 2) => `${sign(r)}${Math.abs(r * 100).toFixed(dp)}%`;
-  const boardNum = (r) => `${sign(r)}${Math.abs(r * 100).toFixed(1)}`;
+  const percent = (r, dp) => (Math.abs(r * 100) + 1e-10).toFixed(dp);
+  const pct = (r, dp = 2) => `${sign(r)}${percent(r, dp)}%`;
+  const boardNum = (r) => `${sign(r)}${percent(r, 1)}`;
   const int = (n) => n.toLocaleString("en-US");
   const money = (n) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
 
@@ -69,7 +70,8 @@
     if (current) {
       const pts = series.filter((p) => p.d > current.start && p.d <= current.end);
       if (pts.length) meLive = pts[pts.length - 1].nav / current.meStart - 1;
-      phase = todayTPE() > current.end ? "settling" : pts.length ? "live" : "pre";
+      phase = Date.now() >= Date.parse(current.end + "T13:30:00+08:00") ? "settling"
+        : todayTPE() > current.start || pts.length ? "live" : "pre";
     }
     return { base, series, latest, rounds, settled, current, phase, meLive };
   }
@@ -128,7 +130,7 @@
           td = el("td", { ...litAttrs(cls), "aria-label": `第 ${r.n} 局 ${row.name} ${pct(v, 1)}${r.winner === row.key ? "，勝" : ""}` }, boardNum(v));
         } else if (current && r.n === current.n && phase !== "pre") {
           td = row.key === "me"
-            ? el("td", { ...litAttrs("live"), "aria-label": `第 ${r.n} 局 叉傑克 目前 ${pct(meLive, 1)}` }, boardNum(meLive))
+            ? el("td", { ...litAttrs("live"), "aria-label": `第 ${r.n} 局 叉傑克 ${meLive == null ? "待收盤" : "目前 " + pct(meLive, 1)}` }, meLive == null ? "—" : boardNum(meLive))
             : el("td", { ...litAttrs("hidden-val"), "aria-label": `第 ${r.n} 局 岳母 結算時揭曉` }, "?");
         } else if (current && r.n === current.n) {
           td = el("td", { class: "pregame", "aria-label": `第 ${r.n} 局 即將開打` }, "開打");
@@ -546,7 +548,11 @@
     return fresh;
   }
   function myPicks() {
-    try { return JSON.parse(store.get("bet-picks")) || {}; } catch (e) { return {}; }
+    try {
+      const picks = JSON.parse(store.get("bet-picks"));
+      return Object.fromEntries(Object.entries(picks).filter(([n, p]) =>
+        /^([1-9]|1[0-9]|20)$/.test(n) && ["mil", "me"].includes(p?.side) && typeof p.at === "string"));
+    } catch (e) { return {}; }
   }
   function savePick(round, side) {
     const p = myPicks();
@@ -560,8 +566,13 @@
     return `${d.getUTCMonth() + 1}/${d.getUTCDate()}（${WEEK[d.getUTCDay()]}）${d.getUTCHours()}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
   }
 
-  // 直接複製按鈕上的大頭（網址帶版本號，不會重抓）
-  const face = (side) => document.querySelector(`.pick-${side} .face`).cloneNode(true);
+  // 使用已載入的選手照
+  function face(side) {
+    const img = document.querySelector(`.pick-${side} .portrait`).cloneNode(true);
+    img.className = "face";
+    img.querySelector("img").alt = "";
+    return img;
+  }
 
   let betSt = null, betData = null, pending = null, busy = false, shareText = "";
   const SHARE_URL = "https://bet.xjack.tw/";
@@ -586,7 +597,110 @@
       : `沒辦法自動複製，請手動複製這段：${shareText.replace("\n", " ")}`;
     if (ok) {
       btn.textContent = "已複製！";
-      setTimeout(() => { btn.textContent = "複製連結"; }, 2000);
+      setTimeout(() => { btn.textContent = "複製邀請"; }, 2000);
+    }
+  }
+
+  // 戰報只讀已公開的結算資料，與開放押注的局次分開。
+  function renderReport(st, data) {
+    const last = st.settled[st.settled.length - 1];
+    const box = $("recap");
+    box.replaceChildren();
+    if (!last) {
+      $("report-title").textContent = "首局戰報";
+      box.append(el("p", {}, st.phase === "settling" ? "第一局已封盤，等岳母和我對完帳就公布。" : "第一局比三個月，看看誰先拿下一勝。"));
+      return;
+    }
+    const won = side => st.settled.filter(r => r.winner === side).length;
+    $("report-title").textContent = `總比數　岳母 ${won("mil")}：${won("me")} 叉傑克`;
+    for (const r of [...st.settled].reverse()) {
+      const t = data?.rounds.find(v => v.n === r.n);
+      const gap = percent(r.milRet - r.meRet, 2);
+      const p = el("p");
+      p.append(el("b", {}, `第 ${r.n} 局 · ${fmtDay(r.settled_on || r.end)}　`),
+        el("span", { class: "nb" }, `岳母 ${pct(r.milRet)}，`),
+        el("span", { class: "nb" }, `叉傑克 ${pct(r.meRet)}。`),
+        el("span", { class: "result" }, r.winner === "tie" ? "平手。" : `${SIDE_NAME[r.winner]}以 ${gap} 個百分點勝出。`));
+      if (t && t.mil + t.me && r.winner !== "tie") {
+        p.append(el("span", { class: "nb" }, ` ${int(t.mil + t.me)} 人裡有 ${int(t[r.winner])} 人猜中。`));
+      }
+      if (r.post_url && /^https:\/\/(www\.)?facebook\.com\//.test(r.post_url)) {
+        p.append(el("a", { href: r.post_url, rel: "noopener" }, "看結算文"));
+      }
+      box.append(p);
+    }
+  }
+
+  function invitation(open, mine, picks, rounds, totals) {
+    const last = rounds.get(open.round - 1);
+    if (mine) return `你壓了${SIDE_NAME[mine.side]}。${fmtMD(rounds.get(open.round).reveal)} 回來對答案！`;
+    if (!last) return "岳母和我比投資，誰的報酬率高？";
+    const t = totals.find(v => v.n === last.n);
+    if (!last.settled) return `第 ${last.n} 局已封盤，${fmtMD(last.reveal)} 揭曉。這半年誰的報酬率高？`;
+    if (last.winner === "tie") return "上局打成平手。這半年，誰的報酬率高？";
+    const prev = picks[last.n];
+    if (prev) return prev.side === last.winner
+      ? `上局你猜對了！這次還壓${SIDE_NAME[prev.side]}嗎？`
+      : `上局你挺${prev.side === "me" ? "我" : "岳母"}，這次要換邊嗎？`;
+    if (last.n === 1 && t) {
+      const rival = last.winner === "mil" ? "me" : "mil";
+      if (t[rival]) {
+        const who = side => side === "me" ? "我" : SIDE_NAME.mil;
+        return `第一局，${int(t[rival])} 人挺${who(rival)}，${who(last.winner)}贏了。這半年${who(rival)}能扳平嗎？`;
+      }
+    }
+    return `上局${SIDE_NAME[last.winner]}贏了。這半年，誰的報酬率高？`;
+  }
+
+  async function saveTicket() {
+    const round = betData.open?.round;
+    const pick = myPicks()[round];
+    if (!pick) return;
+    const src = $("ticket").querySelector("img");
+    try {
+      await src.decode();
+      const canvas = el("canvas", { width: 1080, height: 650 });
+      const ctx = canvas.getContext("2d");
+      const team = pick.side === "mil" ? "#be3513" : "#123fb0";
+      ctx.fillStyle = "#fff9e9";
+      ctx.fillRect(0, 0, 1080, 650);
+      ctx.fillStyle = team;
+      ctx.fillRect(0, 0, 1080, 504);
+      ctx.save();
+      ctx.fillStyle = "#ffffff23";
+      for (let y = 6; y < 504; y += 16) {
+        for (let x = 600; x < 1080; x += 16) {
+          ctx.beginPath();
+          ctx.arc(x, y, (x - 600) / 100, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.transform(1, 0, -0.24, 1, 0, 0);
+      ctx.fillRect(716, 0, 78, 504);
+      ctx.fillRect(804, 0, 16, 504);
+      ctx.restore();
+      ctx.fillStyle = "white";
+      ctx.font = "bold 43px sans-serif";
+      ctx.fillText("跟岳母的十年之約", 58, 96);
+      ctx.font = "900 52px sans-serif";
+      ctx.fillStyle = "#ffe277";
+      ctx.fillText(`第 ${round} 局`, 58, 227);
+      ctx.fillStyle = "white";
+      ctx.font = "900 103px sans-serif";
+      ctx.fillText(`我壓${SIDE_NAME[pick.side]}`, 52, 368, 540);
+      ctx.font = "bold 38px sans-serif";
+      ctx.fillStyle = "#ffe277";
+      ctx.fillText("你呢？這一局換你選邊！", 58, 450);
+      const w = 460 * src.naturalWidth / src.naturalHeight;
+      ctx.drawImage(src, 1070 - w, 44, w, 460);
+      ctx.fillStyle = "#101c32";
+      ctx.font = "bold 40px sans-serif";
+      ctx.fillText(`${fmtDay(betSt.rounds.find(r => r.n === round).reveal)} 開獎`, 58, 594);
+      ctx.fillText("bet.xjack.tw", 765, 594);
+      const a = el("a", { download: `ten-year-bet-${round}.png`, href: canvas.toDataURL() });
+      a.click();
+    } catch {
+      $("pick-msg").textContent = "無法儲存圖片，可以直接截圖保留票根。";
     }
   }
 
@@ -596,26 +710,28 @@
     const open = data.open;
     const picks = myPicks();
     const mine = open ? picks[open.round] : null;
+    // 頁面開著跨過封盤時間，清除尚未確認的選擇，再向伺服器核對局次。
+    clearTimeout(closeTimer);
+    if (open) scheduleCloseCheck(open);
 
-    // 標題與截止時間
+    renderReport(st, data);
+    document.querySelector(".arena").classList.toggle("locked", !open || !!mine);
     if (open) {
-      const close = Date.parse(open.closes_at);
-      // 跟比數板的倒數一樣用日曆天算
-      const days = Math.round((parseDay(isoDay(tpe(close).getTime())) - parseDay(todayTPE())) / DAY);
-      const when = days > 0 ? `還有 ${days} 天` : "今天就截止";
-      $("pick-title").textContent = `第 ${open.round} 局，你壓誰贏？`;
-      $("pick-sub").replaceChildren(document.createTextNode(`下注到 ${closeLabel(close)} 收盤，`),
-        el("span", { class: "nb" }, `${when}。`), el("span", { class: "nb" }, `${fmtMD(byN.get(open.round).reveal)} 開獎。`));
+      const r = byN.get(open.round);
+      $("pick-title").replaceChildren(el("b", {}, `第 ${open.round} 局`), mine ? "，我的票根" : "，你壓誰贏？");
+      $("hook").textContent = invitation(open, mine, picks, byN, data.rounds);
+      $("pick-sub").textContent = `${closeLabel(Date.parse(open.closes_at))} 截止 · ${fmtMD(r.reveal)} 揭曉`;
     } else {
       $("pick-title").textContent = "十年押注結束";
-      $("pick-sub").textContent = "20 局都比完了，下面是每一局大家壓誰的紀錄。";
+      $("hook").textContent = "感謝一起猜了這十年！";
+      $("pick-sub").textContent = "20 局都已封盤。";
     }
 
     // 還沒押：顯示按鈕；押過：換成下注單
     const btns = $("pick-btns");
-    btns.hidden = !open || !!mine;
+    btns.setAttribute("aria-label", mine || !open ? "對戰選手" : "預測本局報酬率較高的一方");
     for (const b of btns.querySelectorAll(".pick-btn")) {
-      b.disabled = false;
+      b.disabled = !open || !!mine;
       b.setAttribute("aria-pressed", String(b.dataset.side === pending));
     }
     const ticket = $("ticket");
@@ -623,20 +739,24 @@
     if (mine) {
       ticket.className = `ticket t-${mine.side}${justPlaced ? " just" : ""}`;
       const body = el("div", { class: "ticket-body" });
-      body.append(el("p", { class: "ticket-title" }, `第 ${open.round} 局下注單`),
-        el("p", { class: "ticket-pick" }, `壓${SIDE_NAME[mine.side]}`));
+      body.append(el("p", { class: "ticket-title" }, `十年之約 · 第 ${open.round} 局`),
+        el("p", { class: "ticket-pick" }, `我壓${SIDE_NAME[mine.side]}`));
       const meta = el("p", { class: "ticket-meta" });
       meta.append(el("span", {}, `${fmtMD(mine.at)} 下注`), el("span", {}, `${fmtMD(byN.get(open.round).reveal)} 開獎`));
-      body.append(meta);
+      body.append(meta, el("small", {}, "bet.xjack.tw"));
       const stamp = el("div", { class: "ticket-stamp", "aria-hidden": "true" });
       stamp.append(document.createTextNode("買定"), el("br"), document.createTextNode("離手"));
       ticket.replaceChildren(face(mine.side), body, stamp);
     }
 
-    // 押完才出現分享：LINE（官方網頁分享，手機電腦都能用）、臉書、複製連結
+    // 押完才出現分享：LINE（官方網頁分享，手機電腦都能用）、臉書、複製邀請
+    $("back-to-pick").textContent = mine ? "看我的票根" : open ? `回到第 ${open.round} 局選邊` : "回到對戰海報";
     $("share").hidden = !mine;
     if (mine) {
-      const text = `叉傑克跟岳母的十年之約，第 ${open.round} 局我壓${SIDE_NAME[mine.side]}，你壓誰？`;
+      const previous = byN.get(open.round - 1);
+      const story = previous?.settled && previous.winner !== "tie"
+        ? (mine.side === previous.winner ? "連勝" : "扳回一城") : "";
+      const text = `叉傑克跟岳母比投資，第 ${open.round} 局我壓${SIDE_NAME[mine.side]}${story}。你壓誰？${fmtMD(byN.get(open.round).reveal)} 回來對答案！`;
       const url = encodeURIComponent(SHARE_URL);
       $("share-line").href = `https://social-plugins.line.me/lineit/share?url=${url}&text=${encodeURIComponent(text)}`;
       $("share-fb").href = `https://www.facebook.com/sharer/sharer.php?u=${url}`;
@@ -649,19 +769,23 @@
     if (open) {
       const t = data.rounds.find((r) => r.n === open.round) || { mil: 0, me: 0 };
       const total = t.mil + t.me;
-      const milPct = total ? Math.round(t.mil / total * 100) : 50;
+      const milPct = total ? Math.round(t.mil / total * 100) : 0;
       $("tug-mil-pct").textContent = String(milPct);
       $("tug-me-pct").textContent = String(100 - milPct);
-      $("tug-mil").style.width = `${milPct}%`;
-      $("tug-bar").classList.toggle("empty", !total);
+      $("tug-mil").style.width = `${total ? t.mil / total * 100 : 0}%`;
       $("tug-bar").classList.toggle("split", t.mil > 0 && t.me > 0);
       $("tug-bar").setAttribute("aria-label", `目前壓岳母 ${t.mil} 人，壓叉傑克 ${t.me} 人`);
       $("tug-mil-n").textContent = `${int(t.mil)} 人`;
       $("tug-me-n").textContent = `${int(t.me)} 人`;
-      const odds = $("odds");
-      if (!total) odds.textContent = "還沒有人下注，來當第一個！";
-      else if (!t.mil || !t.me) odds.textContent = `還沒有人壓${t.mil ? "叉傑克" : "岳母"}，現在壓就是全場唯一的勇者。`;
-      else odds.textContent = `人氣賠率：岳母 1 賠 ${(total / t.mil).toFixed(2)}、叉傑克 1 賠 ${(total / t.me).toFixed(2)}（壓的人越少，賠率越高）`;
+      $("crowd").textContent = total ? `第 ${open.round} 局已有 ${int(total)} 人選邊` : "這一局還沒人選邊，第一票給誰？";
+      const showSplit = t.mil > 0 && t.me > 0;
+      tug.querySelector(".tug-head").hidden = !showSplit;
+      $("tug-bar").hidden = !showSplit;
+      tug.querySelector(".tug-foot").hidden = !showSplit;
+      if (total && !showSplit) {
+        $("crowd").replaceChildren(el("span", { class: "t-mil" }, `岳母 ${int(t.mil)} 票`),
+          "　／　", el("span", { class: "t-me" }, `叉傑克 ${int(t.me)} 票`));
+      }
     }
 
     // 歷屆紀錄：新的在上面
@@ -702,16 +826,22 @@
   }
 
   function choose(side) {
-    if (busy) return;
+    if (busy || !betData?.open) return;
+    if (myPicks()[betData.open.round]) {
+      cancelPick();
+      renderBets(false);
+      return;
+    }
     pending = side;
     for (const b of document.querySelectorAll(".pick-btn")) b.setAttribute("aria-pressed", String(b.dataset.side === side));
-    $("confirm-q").textContent = `確定壓${SIDE_NAME[side]}嗎？壓了就不能改喔。`;
+    $("confirm-q").textContent = `第 ${betData.open.round} 局壓${SIDE_NAME[side]}？送出後不能更改。`;
     const yes = $("confirm-yes");
     yes.textContent = `確定壓${SIDE_NAME[side]}`;
     yes.className = `btn-go go-${side}`;
     $("pick-confirm").hidden = false;
     $("pick-msg").textContent = "";
-    yes.focus();
+    yes.focus({ preventScroll: true });
+    $("pick-confirm").scrollIntoView({ block: "nearest" });
   }
 
   function cancelPick() {
@@ -725,6 +855,8 @@
     busy = true;
     const yes = $("confirm-yes");
     yes.disabled = true;
+    $("confirm-no").disabled = true;
+    for (const b of document.querySelectorAll(".pick-btn")) b.disabled = true;
     const msg = $("pick-msg");
     msg.textContent = "送出中…";
     const round = betData.open.round, side = pending;
@@ -733,7 +865,7 @@
       // 不帶 Content-Type（純文字）就不用多一趟 CORS 預檢
       const r = await fetch(BET_URL, { method: "POST", body: JSON.stringify({ round, side, token: betToken() }), cache: "no-store" });
       const res = await r.json().catch(() => ({}));
-      if (res.status === "ok" || res.status === "already") {
+      if (r.ok && (res.status === "ok" || res.status === "already") && ["me", "mil"].includes(res.side) && Array.isArray(res.rounds)) {
         savePick(round, res.side);
         betData = { open: res.open, rounds: res.rounds };
         placed = true;
@@ -742,29 +874,73 @@
           : "下注成功！開獎那天回來看你有沒有押中。";
       } else if (res.status === "closed") {
         betData = { open: res.open, rounds: res.rounds };
-        msg.textContent = "這局剛好截止了，換押下一局吧。";
+        msg.textContent = "這局已截止，沒有送出這一票。";
       } else if (res.status === "limit") {
-        msg.textContent = "同一個網路這局已經壓太多注了，換個網路再試試。";
+        msg.textContent = "這個網路已達本局的押注上限。";
       } else {
         msg.textContent = "沒送出去，請再按一次。";
       }
     } catch (e) {
-      msg.textContent = "網路好像不太穩，沒送出去，請再按一次。";
+      msg.textContent = "還沒收到確認，請再按一次。同一張票不會重複計算。";
     }
     busy = false;
     yes.disabled = false;
+    $("confirm-no").disabled = false;
     if (placed || !betData.open || betData.open.round !== round) cancelPick();
     renderBets(placed);
-    if (placed) $("ticket").focus();
+    if (placed && !$("ticket").hidden) $("ticket").focus();
+  }
+
+  let closeTimer, refreshing = false;
+  function scheduleCloseCheck(open) {
+    const delay = Date.parse(open.closes_at) - Date.now();
+    if (!Number.isFinite(delay)) return;
+    closeTimer = setTimeout(() => {
+      if (Date.now() < Date.parse(open.closes_at)) scheduleCloseCheck(open);
+      else refreshAtClose();
+    }, Math.max(500, Math.min(delay + 500, 2147480000)));
+  }
+
+  async function refreshAtClose() {
+    if (busy || refreshing || !betData?.open || Date.now() < Date.parse(betData.open.closes_at)) return;
+    refreshing = true;
+    clearTimeout(closeTimer);
+    cancelPick();
+    for (const b of document.querySelectorAll(".pick-btn")) b.disabled = true;
+    $("pick-msg").textContent = "已到截止時間，正在確認下一局…";
+    try {
+      const r = await fetch(BET_URL, { cache: "no-store" });
+      if (!r.ok) throw new Error(r.status);
+      const data = await r.json();
+      if (data.open?.round === betData.open.round) throw new Error("Waiting for close");
+      betData = data;
+      renderBets(false);
+      $("pick-msg").textContent = "上一局已封盤，未送出的選擇不會帶到下一局。";
+    } catch {
+      $("pick-msg").textContent = "請重新整理頁面，查看最新開放局次。";
+    } finally { refreshing = false; }
   }
 
   async function initBets(st) {
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) refreshAtClose();
+    });
     betSt = st;
     for (const b of document.querySelectorAll(".pick-btn")) b.addEventListener("click", () => choose(b.dataset.side));
     $("confirm-yes").addEventListener("click", confirmPick);
-    $("confirm-no").addEventListener("click", cancelPick);
+    $("confirm-no").addEventListener("click", () => {
+      const side = pending;
+      cancelPick();
+      document.querySelector(`.pick-${side} .pick-btn`)?.focus();
+    });
+    $("save-ticket").addEventListener("click", saveTicket);
     $("share-copy").addEventListener("click", copyShare);
-    const offline = () => { $("pick-sub").textContent = "押注區暫時連不上，晚點再回來看看。"; };
+    const offline = () => {
+      $("pick-sub").replaceChildren("暫時連不上押注區。");
+      const retry = el("button", { type: "button" }, "重新載入");
+      retry.addEventListener("click", () => location.reload());
+      $("pick-sub").append(retry);
+    };
     if (!BET_URL) return offline();
     try {
       const r = await fetch(BET_URL, { cache: "no-store" });
@@ -787,22 +963,23 @@
       ]);
       const st = derive(x, s);
       st.capital = x.capital;
+      renderBoard(st);
+      renderCorners(st, x);
+      renderCountdown(st);
+      renderReport(st);
+      initBets(st);
       // 加權指數只是比較線，抓不到就不畫，不影響其他區塊
       st.idx = await fetch("data/taiex.csv", opts)
         .then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); })
         .then((txt) => deriveIndex(txt, st.series))
         .catch((err) => { console.warn("加權指數載入失敗", err); return null; });
-      renderBoard(st);
-      renderCorners(st, x);
-      renderCountdown(st);
-      initBets(st);
       renderHoldings(x);
       $("updated").textContent = `最後更新：${fmtDay(x.as_of)} 收盤。`;
       renderChart(st);
       let raf = 0;
       new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { hideTip(); renderChart(st); }); }).observe($("chart"));
     } catch (err) {
-      $("board-status").textContent = "資料載入失敗，請重新整理頁面。";
+      $("board-status").textContent = $("pick-sub").textContent = "資料載入失敗，請重新整理頁面。";
       console.error(err);
     }
   }

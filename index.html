@@ -21,19 +21,20 @@
   gtag('js', new Date());
   gtag('config', 'G-5XDRZB704V');
 </script>
-<meta name="description" content="岳母（桐阿嬤）aka 波段操作派，對上叉傑克（桐爸）aka 大盤市值仔。各拿 100 萬，第 1 局比三個月，之後每半年結算，比十年共 20 局。查最新賽況、歷局成績和淨值算法。">
+<meta name="description" content="岳母（桐阿嬤）aka 波段操作派，對上叉傑克（桐爸）aka 大盤市值仔。都以 100 萬換算，第 1 局比三個月，之後每半年結算，比十年共 20 局。查最新賽況、歷局成績和淨值算法。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://bet.xjack.tw/">
 <meta property="og:title" content="跟岳母的十年之約">
-<meta property="og:description" content="波段操作派 vs 大盤市值仔，各拿 100 萬，每半年一局，連續比十年。">
+<meta property="og:description" content="岳母抓波段，叉傑克買 ETF 放著。這一局你壓誰？免費猜勝負，揪朋友一起看結果。">
 <meta property="og:locale" content="zh_TW">
 <meta property="og:image" content="https://bet.xjack.tw/assets/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="跟岳母的十年之約：岳母 aka 波段操作派 VS 叉傑克 aka 大盤市值仔，2026 到 2036 共 20 局">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#F2F5F9">
+<meta name="theme-color" content="#faf7ef">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231E3A5F'/%3E%3Ctext x='16' y='23' font-family='Arial' font-weight='900' font-size='19' fill='%23FF6B35' text-anchor='middle'%3E10%3C/text%3E%3C/svg%3E">
+<link rel="preload" href="assets/duel.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Huninn&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
@@ -42,119 +43,106 @@
 <body>
 <a class="skip" href="#main">跳到主要內容</a>
 
-<header class="top wrap">
-  <a class="brand" href="https://www.facebook.com/rqxjack" rel="noopener">叉傑克 XJack</a>
-  <span class="views" id="views" hidden></span>
+<header class="mast">
+  <div class="wrap top">
+    <a class="brand" href="#main"><svg viewBox="0 0 46 32" aria-hidden="true"><path fill="#f05624" d="M10 2h10L10 30H0z"/><path fill="#153fbd" d="M23 2h10L23 30H13z"/><path fill="currentColor" d="M36 2h10L36 30H26z"/></svg>跟岳母的十年之約</a>
+    <nav aria-label="賽事導覽"><a href="#report">戰報</a><a href="#board-title">比數板</a><a href="#rules-title">規則</a></nav>
+  </div>
 </header>
-
 <main id="main">
-  <section class="hero wrap">
-    <p class="eyebrow">2026 → 2036 · 每半年一局 · 共 20 局</p>
-    <h1>跟岳母的<br class="br-m">十年之約</h1>
-    <p class="lede">各拿 100 萬，比投資報酬率。每一局的結果都公開在這裡，贏了不太敢笑，輸了也照貼。</p>
-    <!-- 最新賽況 -->
-  </section>
-
-  <section class="wrap" aria-label="對戰卡">
-    <div class="card-vs">
-      <article class="corner corner-mil">
-        <div class="stage">
-          <div class="corner-id">
-            <p class="corner-tag">岳母<span class="kin">桐阿嬤</span></p>
-            <h2>aka 波段操作派</h2>
-            <p class="style-line"><span class="nb">自己選股、</span><span class="nb">看準時機抓波段</span></p>
-          </div>
-          <picture class="avatar">
+  <section class="wrap arena" aria-labelledby="pick-title">
+    <div class="headline">
+      <h1 id="pick-title">這一局，你壓誰贏？</h1>
+      <p id="hook">岳母和我比投資，看誰這一局的報酬率高。</p>
+    </div>
+    <div id="pick-btns" class="duel" role="group" aria-label="預測本局報酬率較高的一方">
+        <div class="fighter pick-mil">
+          <picture class="portrait">
             <source srcset="assets/mil.webp?v=__V__" type="image/webp">
-            <img src="assets/mil.png?v=__V__" alt="岳母" width="380" height="400" decoding="async">
+            <img src="assets/mil.png?v=__V__" width="380" height="400" alt="桐阿嬤" fetchpriority="high">
           </picture>
-        </div>
-        <blockquote class="bubble">「那我來接手吧！」</blockquote>
-        <div class="now">
-          <p class="now-label">目前成績</p>
-          <p class="now-fig" id="mil-figure">100.00<small>萬</small></p>
-          <p class="now-sub" id="mil-sub">9/30 起點，每局結算才更新</p>
-        </div>
-      </article>
-      <div class="vs" aria-hidden="true"><span>VS</span></div>
-      <article class="corner corner-me">
-        <div class="stage">
-          <div class="corner-id">
-            <p class="corner-tag">叉傑克<span class="kin">桐爸</span></p>
-            <h2>aka 大盤市值仔</h2>
-            <p class="style-line">70% 0050＋30% 009826，<span class="nb">買了不動</span></p>
+          <div class="identity">
+            <h2>岳母</h2>
+            <p class="style-tag">波段操作派</p>
+            <p class="motto">自己選股，抓波段</p>
+            <button class="pick-btn" data-side="mil" type="button" aria-pressed="false" disabled>壓岳母
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
+            </button>
           </div>
-          <picture class="avatar">
+        </div>
+        <div class="fighter pick-me">
+          <picture class="portrait">
             <source srcset="assets/me.webp?v=__V__" type="image/webp">
-            <img src="assets/me.png?v=__V__" alt="叉傑克" width="303" height="400" decoding="async">
+            <img src="assets/me.png?v=__V__" width="303" height="400" alt="桐爸" fetchpriority="high">
           </picture>
+          <div class="identity">
+            <h2>叉傑克</h2>
+            <p class="style-tag">大盤市值仔</p>
+            <p class="motto">買進 ETF，放著不動</p>
+            <button class="pick-btn" data-side="me" type="button" aria-pressed="false" disabled>壓叉傑克
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
+            </button>
+          </div>
         </div>
-        <blockquote class="bubble"><span class="nb">「就算是岳母，</span><span class="nb">我也不怕！（誤」</span></blockquote>
-        <div class="now">
-          <p class="now-label">目前成績</p>
-          <p class="now-fig" id="me-figure">—</p>
-          <p class="now-sub" id="me-sub"></p>
-        </div>
-      </article>
+        <svg class="bolt" aria-hidden="true" viewBox="0 0 140 190">
+          <path d="M80 2 13 109h41l-14 79 87-119H85l21-67Z" fill="#ffdb44" stroke="#121d30" stroke-width="5"/>
+          <g transform="translate(17 68) skewX(-12)" stroke="#121d30" stroke-width="10" stroke-linejoin="round" fill="#fff" paint-order="stroke">
+            <path d="M0 0h19l9 36L42 0h19L35 59H14Z"/>
+            <path d="M110 5 105 20Q88 10 80 16C73 23 115 17 108 42Q104 68 56 55L60 40Q85 50 88 42C92 36 52 40 60 15Q66-10 110 5Z"/>
+          </g>
+        </svg>
     </div>
+    <div class="actions">
+      <div class="confirm" id="pick-confirm" hidden>
+        <p id="confirm-q"></p>
+        <div class="confirm-actions">
+          <button type="button" class="btn-go" id="confirm-yes"></button>
+          <button type="button" class="btn-back" id="confirm-no">再想想</button>
+        </div>
+      </div>
+
+      <div class="ticket" id="ticket" tabindex="-1" hidden></div>
+      <p class="pick-msg" id="pick-msg" role="status" aria-live="polite"></p>
+      <div class="share" id="share" hidden>
+        <p class="share-label">揪朋友一起猜</p>
+        <div class="share-btns">
+          <button class="share-btn share-copy" type="button" id="save-ticket">存票根圖</button>
+          <a class="share-btn share-line" id="share-line" href="https://bet.xjack.tw/" target="_blank" rel="noopener">LINE</a>
+          <a class="share-btn share-fb" id="share-fb" href="https://bet.xjack.tw/" target="_blank" rel="noopener">臉書</a>
+          <button type="button" class="share-btn share-copy" id="share-copy">複製邀請</button>
+        </div>
+      </div>
+
+      <div class="tug" id="tug" hidden>
+        <p id="crowd"></p>
+        <div class="tug-head">
+          <span class="t-mil">岳母 <b id="tug-mil-pct">0</b>%</span>
+          <span class="t-me"><b id="tug-me-pct">0</b>% 叉傑克</span>
+        </div>
+        <div class="tug-bar" id="tug-bar" role="img"><span class="tug-mil" id="tug-mil"></span><span class="tug-me"></span></div>
+        <div class="tug-foot"><span id="tug-mil-n"></span><span id="tug-me-n"></span></div>
+
+      </div>
+
+    </div>
+    <div class="terms"><span id="pick-sub">正在確認開放局次…</span><span>猜誰報酬率高。免費、無獎品，每台裝置限一票。</span></div>
+    <p id="my-record" class="my-record" hidden></p>
   </section>
 
-  <section class="wrap" aria-labelledby="pick-title"><div class="panel pick">
-    <p class="pick-eyebrow">場邊押注區 · 純好玩不用錢</p>
-    <h2 id="pick-title">你壓誰贏？</h2>
-    <p class="sub" id="pick-sub">載入中…</p>
-
-    <div class="pick-btns" id="pick-btns" role="group" aria-label="選你要壓的人">
-      <button type="button" class="pick-btn pick-mil" data-side="mil" aria-pressed="false" disabled>
-        <picture class="face">
-          <source srcset="assets/mil-face.webp?v=__V__" type="image/webp">
-          <img src="assets/mil-face.png?v=__V__" alt="" width="160" height="160" decoding="async">
-        </picture>
-        <span class="pick-name">壓岳母</span>
-        <span class="pick-aka">波段操作派</span>
-      </button>
-      <button type="button" class="pick-btn pick-me" data-side="me" aria-pressed="false" disabled>
-        <picture class="face">
-          <source srcset="assets/me-face.webp?v=__V__" type="image/webp">
-          <img src="assets/me-face.png?v=__V__" alt="" width="160" height="160" decoding="async">
-        </picture>
-        <span class="pick-name">壓叉傑克</span>
-        <span class="pick-aka">大盤市值仔</span>
-      </button>
-    </div>
-
-    <div class="confirm" id="pick-confirm" hidden>
-      <p id="confirm-q"></p>
-      <div class="confirm-actions">
-        <button type="button" class="btn-go" id="confirm-yes"></button>
-        <button type="button" class="btn-back" id="confirm-no">再想想</button>
+  <section class="wrap" id="report" aria-labelledby="report-title">
+    <div class="panel report">
+      <h2 id="report-title">賽事戰報</h2>
+      <div id="recap"></div>
+      <div class="balances">
+        <div><h3>岳母<span>桐阿嬤</span></h3><p id="mil-figure">—</p><p id="mil-sub"></p></div>
+        <div><h3>叉傑克<span>桐爸</span></h3><p id="me-figure">—</p><p id="me-sub"></p></div>
       </div>
+      <p class="note">雙方以 100 萬元為起點換算。每局比這一段的報酬率，累計資產延續到下一局。</p>
+      <!-- 最新賽況 -->
     </div>
-
-    <div class="ticket" id="ticket" tabindex="-1" hidden></div>
-    <p class="pick-msg" id="pick-msg" role="status" aria-live="polite"></p>
-    <div class="share" id="share" hidden>
-      <p class="share-label">揪朋友一起壓：</p>
-      <div class="share-btns">
-        <a class="share-btn share-line" id="share-line" href="https://bet.xjack.tw/" target="_blank" rel="noopener">LINE</a>
-        <a class="share-btn share-fb" id="share-fb" href="https://bet.xjack.tw/" target="_blank" rel="noopener">臉書</a>
-        <button type="button" class="share-btn share-copy" id="share-copy">複製連結</button>
-      </div>
-    </div>
-
-    <div class="tug" id="tug" hidden>
-      <div class="tug-head">
-        <span class="t-mil">岳母 <b id="tug-mil-pct">50</b>%</span>
-        <span class="t-me"><b id="tug-me-pct">50</b>% 叉傑克</span>
-      </div>
-      <div class="tug-bar" id="tug-bar" role="img"><span class="tug-mil" id="tug-mil"></span><span class="tug-me"></span></div>
-      <div class="tug-foot"><span id="tug-mil-n"></span><span id="tug-me-n"></span></div>
-      <p class="odds" id="odds"></p>
-    </div>
-
-    <p class="pick-rules">每支手機或電腦每局只能壓一次，壓了就不能改（買定離手）。下注到結算日 13:30 收盤截止，截止後馬上開放下一局。不用錢、沒有獎品，純粹湊熱鬧。</p>
-
-    <h3 class="log-title">歷屆押注紀錄</h3>
+  </section>
+  <section class="wrap" aria-labelledby="history"><div class="panel">
+    <h2 id="history">歷局押注紀錄</h2>
     <div class="table-scroll">
       <table class="data bet-log" id="bet-log">
         <thead>
@@ -163,7 +151,7 @@
         <tbody></tbody>
       </table>
     </div>
-    <p class="my-record" id="my-record" hidden></p>
+
   </div></section>
 
   <section class="wrap" aria-labelledby="board-title">
@@ -203,6 +191,8 @@
   <section class="wrap" aria-labelledby="rules-title"><div class="panel rules">
     <h2 id="rules-title">比賽規則</h2>
     <dl>
+      <dt>押注</dt>
+      <dd>每台裝置每局一次，送出後不能更改。結算日台灣時間 13:30 截止，隨即開放下一局。票根存在原瀏覽器，換裝置或清除資料就看不到了。</dd>
       <dt>起點</dt>
       <dd>兩邊都從 2026/9/30 收盤起算，本金都當成 100 萬，比的是報酬率。叉傑克這邊一開始就扣掉買進手續費，所以起點比 100 萬少一點。</dd>
       <dt>叉傑克</dt>
@@ -243,11 +233,13 @@
       </div>
     </div>
   </div></section>
+  <a id="back-to-pick" href="#main">回到對戰海報</a>
 </main>
 
 <footer class="foot wrap">
   <p class="disclaimer">這不是投資建議，叉傑克也不是專家，只是公開記錄一個真實的實驗。每個人的資金、年期、能扛的風險都不一樣。</p>
   <p>資料來源：<a href="https://www.twse.com.tw/">臺灣證券交易所</a>。<span id="updated"></span></p>
+  <p id="views" hidden></p>
   <p class="sig">#叉傑克 XJack · <a href="https://www.facebook.com/rqxjack" rel="noopener">FB 粉絲專頁</a> · <a href="https://xjack.tw" rel="noopener">xjack.tw</a></p>
 </footer>
 

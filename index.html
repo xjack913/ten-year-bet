@@ -21,23 +21,23 @@
   gtag('js', new Date());
   gtag('config', 'G-5XDRZB704V');
 </script>
-<meta name="description" content="岳母（桐阿嬤）aka 波段操作派，對上叉傑克（桐爸）aka 大盤市值仔。都以 100 萬換算，第 1 局比三個月，之後每半年結算，比十年共 20 局。查最新賽況、歷局成績和淨值算法。">
+<meta name="description" content="岳母（桐阿嬤）aka 波段操作派，對上叉傑克（桐爸）aka 大盤市值仔。第 1 局比三個月，之後每半年各自從 0% 起算，單局報酬率高的獲勝，共 21 局。查最新賽況、歷局成績和淨值算法。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://bet.xjack.tw/">
 <meta property="og:title" content="跟岳母的十年之約">
 <meta property="og:description" content="岳母抓波段，叉傑克買 ETF 放著。這一局你壓誰？免費猜勝負，揪朋友一起看結果。">
 <meta property="og:locale" content="zh_TW">
-<meta property="og:image" content="https://bet.xjack.tw/assets/og.jpg">
+<meta property="og:image" content="https://bet.xjack.tw/assets/duel-share.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="跟岳母的十年之約：岳母 aka 波段操作派 VS 叉傑克 aka 大盤市值仔，2026 到 2036 共 20 局">
+<meta property="og:image:alt" content="跟岳母的十年之約：岳母 aka 波段操作派 VS 叉傑克 aka 大盤市值仔，2026 到 2036 共 21 局">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#faf7ef">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231E3A5F'/%3E%3Ctext x='16' y='23' font-family='Arial' font-weight='900' font-size='19' fill='%23FF6B35' text-anchor='middle'%3E10%3C/text%3E%3C/svg%3E">
-<link rel="preload" href="assets/duel.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/serif.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Huninn&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
 <link rel="stylesheet" href="assets/style.css?v=__V__">
 </head>
 <body>
@@ -45,7 +45,11 @@
 
 <header class="mast">
   <div class="wrap top">
-    <a class="brand" href="#main"><svg viewBox="0 0 46 32" aria-hidden="true"><path fill="#f05624" d="M10 2h10L10 30H0z"/><path fill="#153fbd" d="M23 2h10L23 30H13z"/><path fill="currentColor" d="M36 2h10L36 30H26z"/></svg>跟岳母的十年之約</a>
+    <a class="brand" href="#main"><svg aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke="currentColor">
+      <path d="M24 1 46 24 24 47 2 24Z M24 6 41 24 24 42 7 24Z"/>
+      <path fill="currentColor" stroke="none" d="M13 15h8l6 8 6-8h3l-8 10 7 9h-8l-6-8-6 8h-3l8-10Z"/>
+      <path d="M24 0v10M24 38v10M0 24h10M38 24h10"/>
+    </svg><span>跟岳母的十年之約</span></a>
     <nav aria-label="賽事導覽"><a href="#report">戰報</a><a href="#board-title">比數板</a><a href="#rules-title">規則</a></nav>
   </div>
 </header>
@@ -57,6 +61,7 @@
     </div>
     <div id="pick-btns" class="duel" role="group" aria-label="預測本局報酬率較高的一方">
         <div class="fighter pick-mil">
+          <div class="orbit" aria-hidden="true"></div>
           <picture class="portrait">
             <source srcset="assets/mil.webp?v=__V__" type="image/webp">
             <img src="assets/mil.png?v=__V__" width="380" height="400" alt="桐阿嬤" fetchpriority="high">
@@ -71,6 +76,7 @@
           </div>
         </div>
         <div class="fighter pick-me">
+          <div class="orbit" aria-hidden="true"></div>
           <picture class="portrait">
             <source srcset="assets/me.webp?v=__V__" type="image/webp">
             <img src="assets/me.png?v=__V__" width="303" height="400" alt="桐爸" fetchpriority="high">
@@ -84,13 +90,15 @@
             </button>
           </div>
         </div>
-        <svg class="bolt" aria-hidden="true" viewBox="0 0 140 190">
-          <path d="M80 2 13 109h41l-14 79 87-119H85l21-67Z" fill="#ffdb44" stroke="#121d30" stroke-width="5"/>
-          <g transform="translate(17 68) skewX(-12)" stroke="#121d30" stroke-width="10" stroke-linejoin="round" fill="#fff" paint-order="stroke">
-            <path d="M0 0h19l9 36L42 0h19L35 59H14Z"/>
-            <path d="M110 5 105 20Q88 10 80 16C73 23 115 17 108 42Q104 68 56 55L60 40Q85 50 88 42C92 36 52 40 60 15Q66-10 110 5Z"/>
-          </g>
-        </svg>
+        <div class="seal" aria-hidden="true">
+          <svg viewBox="0 0 120 120" fill="none" stroke="currentColor">
+            <circle cx="60" cy="60" r="52" stroke-opacity=".7"/>
+            <circle cx="60" cy="60" r="47" stroke-width="3" stroke-dasharray=".9 3.2"/>
+            <circle cx="60" cy="60" r="41" stroke-opacity=".35"/>
+            <path d="M60 0 64 8 60 16 56 8ZM60 104 64 112 60 120 56 112ZM1 60l7-3 7 3-7 3ZM105 60l7-3 7 3-7 3Z" fill="currentColor"/>
+          </svg>
+          <i>VS</i>
+        </div>
     </div>
     <div class="actions">
       <div class="confirm" id="pick-confirm" hidden>
@@ -125,35 +133,28 @@
       </div>
 
     </div>
-    <div class="terms"><span id="pick-sub">正在確認開放局次…</span><span>猜誰報酬率高。免費、無獎品，每台裝置限一票。</span></div>
+    <div class="terms">
+      <span id="pick-sub">正在確認開放局次…</span>
+      <span>比本局報酬率。免費無獎品，每台裝置一票。</span>
+    </div>
     <p id="my-record" class="my-record" hidden></p>
   </section>
 
   <section class="wrap" id="report" aria-labelledby="report-title">
     <div class="panel report">
       <h2 id="report-title">賽事戰報</h2>
-      <div id="recap"></div>
+      <p id="round-period"></p>
       <div class="balances">
         <div><h3>岳母<span>桐阿嬤</span></h3><p id="mil-figure">—</p><p id="mil-sub"></p></div>
         <div><h3>叉傑克<span>桐爸</span></h3><p id="me-figure">—</p><p id="me-sub"></p></div>
       </div>
-      <p class="note">雙方以 100 萬元為起點換算。每局比這一段的報酬率，累計資產延續到下一局。</p>
+      <p class="note">每局各自從 0% 起跑，這一局報酬率高的人贏。</p>
+      <div id="final-return" hidden></div>
+      <h3 id="score-title"></h3>
+      <div id="recap"></div>
       <!-- 最新賽況 -->
     </div>
   </section>
-  <section class="wrap" aria-labelledby="history"><div class="panel">
-    <h2 id="history">歷局押注紀錄</h2>
-    <div class="table-scroll">
-      <table class="data bet-log" id="bet-log">
-        <thead>
-          <tr><th scope="col">局</th><th scope="col" class="num">壓岳母</th><th scope="col" class="num">壓叉傑克</th><th scope="col">開獎</th></tr>
-        </thead>
-        <tbody></tbody>
-      </table>
-    </div>
-
-  </div></section>
-
   <section class="wrap" aria-labelledby="board-title">
     <div class="board">
       <div class="board-head">
@@ -167,7 +168,7 @@
       </div>
       <div class="board-scroll" id="board-scroll" tabindex="0" aria-label="比數板，可左右捲動">
         <table class="ls" id="linescore">
-          <caption class="sr">每一局的報酬率（%），以及勝場數與累計報酬</caption>
+          <caption class="sr">各局報酬率（%）與勝場數</caption>
         </table>
       </div>
       <p class="board-foot" id="board-foot"></p>
@@ -176,8 +177,9 @@
 
   <section class="wrap" aria-labelledby="chart-title"><div class="panel chart-card">
     <div class="panel-head">
-      <h2 id="chart-title">累計報酬走勢</h2>
-      <p class="sub">從 2026/9/30 收盤起算</p>
+      <h2 id="chart-title">單局報酬率走勢</h2>
+      <select id="chart-round" aria-label="選擇走勢圖局次"></select>
+      <p class="sub" id="chart-range"></p>
     </div>
     <ul class="legend">
       <li><span class="lk lk-me" aria-hidden="true"></span>叉傑克（每個交易日更新）</li>
@@ -185,7 +187,20 @@
       <li><span class="lk lk-idx" aria-hidden="true"></span>台股加權指數（比較用）</li>
     </ul>
     <div class="chart" id="chart"></div>
-    <p class="note">岳母的帳戶只在結算日對帳，兩次結算之間用虛線連起來，不代表中間的真實走勢。加權指數是價格指數、不含配息，只是讓大家對照大盤，不算比賽成績。</p>
+    <p class="note">岳母只在結算時對帳。虛線連接本局起點和終點，期間沒有每日資料。加權指數是價格指數、不含配息，只是讓大家對照大盤，不算比賽成績。</p>
+  </div></section>
+
+  <section class="wrap" aria-labelledby="history"><div class="panel">
+    <h2 id="history">歷局押注紀錄</h2>
+    <div class="table-scroll">
+      <table class="data bet-log" id="bet-log">
+        <thead>
+          <tr><th scope="col">局</th><th scope="col" class="num">壓岳母</th><th scope="col" class="num">壓叉傑克</th><th scope="col">開獎</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
   </div></section>
 
   <section class="wrap" aria-labelledby="rules-title"><div class="panel rules">
@@ -193,8 +208,10 @@
     <dl>
       <dt>押注</dt>
       <dd>每台裝置每局一次，送出後不能更改。結算日台灣時間 13:30 截止，隨即開放下一局。票根存在原瀏覽器，換裝置或清除資料就看不到了。</dd>
-      <dt>起點</dt>
-      <dd>兩邊都從 2026/9/30 收盤起算，本金都當成 100 萬，比的是報酬率。叉傑克這邊一開始就扣掉買進手續費，所以起點比 100 萬少一點。</dd>
+      <dt>勝負</dt>
+      <dd>每局各自從 0% 開始。本局報酬率＝（本局期末淨值 ÷ 自己的期初淨值 − 1）× 100%。從第 2 局起，以自己上一局的結算淨值為起點。勝場數另外記錄。</dd>
+      <dt>首局起點</dt>
+      <dd>首局從 2026/9/30 收盤起算，雙方本金都換算為 100 萬。叉傑克這邊一開始就扣掉買進手續費，所以起點比 100 萬少一點。</dd>
       <dt>叉傑克</dt>
       <dd>照 9/30 收盤價買整股：70% 0050＋30% 009826，手續費 0.1425%（最低 20 元），買不滿一股的零頭留著當現金。平常不看盤、不買賣。配息在除息日用當天收盤價買回同一檔整股，一樣扣手續費。這是試算帳本，每個交易日收盤後自動更新。</dd>
       <dt>再平衡</dt>
@@ -206,7 +223,7 @@
       <dt>價格</dt>
       <dd>一律用臺灣證券交易所的官方收盤價。</dd>
       <dt>局數</dt>
-      <dd>第 1 局只比三個月，到 2026/12/31；之後每年 6/30、12/31 各結算一局，共 20 局。結算日休市就用前一個交易日。</dd>
+      <dd>第 1 局只比三個月，到 2026/12/31；之後每年 6/30、12/31 各結算一局，共 21 局。結算日休市就用前一個交易日。最後一局於 2036/12/31 結算，2037/1/1 公布單局結果及十年累計報酬率。</dd>
     </dl>
     <p class="fine">算法細節：兩邊都用淨值法，100 萬本金等於每單位 10 元。中途有資金進出就換算成單位數增減，所以存提款不會影響成績。台幣金額一律計到元，小數捨去。</p>
   </div></section>

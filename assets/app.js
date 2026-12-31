@@ -14,7 +14,7 @@
   const sign = (r) => (r > 0.00005 ? "+" : r < -0.00005 ? "−" : "");
   const percent = (r, dp) => (Math.abs(r * 100) + 1e-10).toFixed(dp);
   const pct = (r, dp = 2) => `${sign(r)}${percent(r, dp)}%`;
-  const boardNum = (r) => `${sign(r)}${percent(r, 1)}`;
+  const boardNum = (r) => `${sign(r)}${percent(r, 2)}`;
   const int = (n) => n.toLocaleString("en-US");
   const money = (n) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
 
@@ -48,37 +48,53 @@
 
   function derive(x, s) {
     const base = s.nav_base;
-    const series = x.series.map(([d, nav]) => ({ d, t: parseDay(d), nav, r: nav / base - 1 }));
-    const latest = series[series.length - 1];
-
-    let prevMe = base, prevMil = base;
+    const today = todayTPE();
+    let prevMe = base, prevMil = base, from = x.start_date, pending = false;
     const rounds = s.rounds.map((r) => {
-      const o = { ...r, settled: r.xjack_nav != null && r.mil_nav != null, meStart: prevMe, milStart: prevMil };
+      pending = pending || r.xjack_nav == null || r.mil_nav == null || today < r.reveal;
+      const o = { ...r, settled: !pending, meStart: prevMe, milStart: prevMil, from };
       if (o.settled) {
-        o.meRet = r.xjack_nav / prevMe - 1;
-        o.milRet = r.mil_nav / prevMil - 1;
+        o.meRet = r.xjack_nav / o.meStart - 1;
+        o.milRet = r.mil_nav / o.milStart - 1;
         o.winner = o.meRet > o.milRet ? "me" : o.meRet < o.milRet ? "mil" : "tie";
         prevMe = r.xjack_nav;
         prevMil = r.mil_nav;
+        from = r.settled_on || r.end;
       }
       return o;
     });
     const settled = rounds.filter((r) => r.settled);
     const current = rounds.find((r) => !r.settled) || null;
-
-    let phase = "done", meLive = null;
+    const active = current || settled[settled.length - 1];
+    const series = roundSeries(x.series, active);
+    const latest = series[series.length - 1];
+    let phase = "done";
     if (current) {
-      const pts = series.filter((p) => p.d > current.start && p.d <= current.end);
-      if (pts.length) meLive = pts[pts.length - 1].nav / current.meStart - 1;
       phase = Date.now() >= Date.parse(current.end + "T13:30:00+08:00") ? "settling"
-        : todayTPE() > current.start || pts.length ? "live" : "pre";
+        : today > current.start || series.length > 1 ? "live" : "pre";
     }
-    return { base, series, latest, rounds, settled, current, phase, meLive };
+    return { base, rounds, settled, current, active, phase, latest, meLive: latest.r };
+  }
+
+  // 只換本局分母，持股與帳本不重設。第 1 局的起始點包含買入手續費。
+  function roundSeries(history, round) {
+    const start = round.from;
+    const end = round.settled_on || round.end;
+    const points = [];
+    if (round.n > 1) points.push({ d: start, t: parseDay(start), r: 0 });
+    for (const [d, nav] of history) {
+      if (d < start || (round.n > 1 && d <= round.start) || d > end) continue;
+      if (round.settled && d === end) continue;
+      points.push({ d, t: parseDay(d), r: nav / round.meStart - 1 });
+    }
+    if (round.settled) points.push({ d: end, t: parseDay(end), r: round.meRet });
+    return points;
   }
 
   // ---------- 比數板 ----------
   function renderBoard(st) {
-    const { rounds, current, phase, meLive, settled, base } = st;
+    const { rounds, current, phase, meLive, settled } = st;
+    const atStart = current && current.n > 1 && st.latest.d === current.from;
     const table = $("linescore");
     const thead = el("thead");
     const nowYear = todayTPE().slice(0, 4);
@@ -95,7 +111,7 @@
     for (const g of groups) {
       yr.append(el("th", { scope: "colgroup", colspan: g.n, class: g.y === nowYear ? "this-year" : null }, g.y));
     }
-    yr.append(el("th", { class: "sum", colspan: 2 }));
+    yr.append(el("th", { class: "sum", colspan: 1 }));
 
     const hr = el("tr", { class: "rounds" });
     hr.append(el("th", { scope: "col" }, ""));
@@ -105,15 +121,13 @@
       hr.append(el("th", { scope: "col", title: label, "aria-label": label, class: isCur ? "is-current" : null }, String(r.n)));
     }
     hr.append(el("th", { scope: "col", class: "sum first-sum" }, "勝"));
-    hr.append(el("th", { scope: "col", class: "sum", title: "截至上次結算" }, "累計"));
     thead.append(yr, hr);
 
     const wins = { me: settled.filter((r) => r.winner === "me").length, mil: settled.filter((r) => r.winner === "mil").length };
-    const last = settled[settled.length - 1];
     const tbody = el("tbody");
     const rows = [
-      { key: "mil", name: "岳母", tag: "波段操作派", ret: "milRet", nav: "mil_nav" },
-      { key: "me", name: "叉傑克", tag: "大盤市值仔", ret: "meRet", nav: "xjack_nav" },
+      { key: "mil", name: "岳母", tag: "波段操作派", ret: "milRet" },
+      { key: "me", name: "叉傑克", tag: "大盤市值仔", ret: "meRet" },
     ];
     let lit = 0;
     const litAttrs = (cls) => ({ class: `${cls || ""} lit`.trim(), style: `--i:${lit++}` });
@@ -127,10 +141,10 @@
         if (r.settled) {
           const v = r[row.ret];
           const cls = r.winner === "tie" ? null : r.winner === row.key ? "win" : "lose";
-          td = el("td", { ...litAttrs(cls), "aria-label": `第 ${r.n} 局 ${row.name} ${pct(v, 1)}${r.winner === row.key ? "，勝" : ""}` }, boardNum(v));
+          td = el("td", { ...litAttrs(cls), "aria-label": `第 ${r.n} 局 ${row.name} ${pct(v)}${r.winner === row.key ? "，勝" : ""}` }, boardNum(v));
         } else if (current && r.n === current.n && phase !== "pre") {
-          td = row.key === "me"
-            ? el("td", { ...litAttrs("live"), "aria-label": `第 ${r.n} 局 叉傑克 ${meLive == null ? "待收盤" : "目前 " + pct(meLive, 1)}` }, meLive == null ? "—" : boardNum(meLive))
+          td = row.key === "me" || atStart
+            ? el("td", { ...litAttrs("live"), "aria-label": `第 ${r.n} 局 ${row.name} ${pct(meLive)}` }, boardNum(meLive))
             : el("td", { ...litAttrs("hidden-val"), "aria-label": `第 ${r.n} 局 岳母 結算時揭曉` }, "?");
         } else if (current && r.n === current.n) {
           td = el("td", { class: "pregame", "aria-label": `第 ${r.n} 局 即將開打` }, "開打");
@@ -140,12 +154,6 @@
         tr.append(td);
       }
       tr.append(el("td", { ...litAttrs("sum first-sum"), "aria-label": `${row.name} 勝場 ${wins[row.key]}` }, String(wins[row.key])));
-      if (last) {
-        const cum = last[row.nav] / base - 1;
-        tr.append(el("td", { ...litAttrs("sum"), "aria-label": `${row.name} 累計 ${pct(cum, 1)}` }, boardNum(cum)));
-      } else {
-        tr.append(el("td", { class: "sum dash", "aria-label": `${row.name} 累計 尚無結算` }, "—"));
-      }
       tbody.append(tr);
     }
     table.querySelectorAll("thead, tbody").forEach((n) => n.remove());
@@ -163,7 +171,7 @@
     const label = phase === "pre" ? `第 ${current.n} 局 ${fmtMD(nextDay(current.start))} 開打`
       : phase === "live" ? `第 ${current.n} 局進行中` : `第 ${current.n} 局結算中`;
     status.append(dot, document.createTextNode(label));
-    foot.textContent = settled.length || phase !== "pre"
+    foot.textContent = atStart ? "每局歸零，首個交易日收盤後更新。" : settled.length || phase !== "pre"
       ? "數字是每局報酬率（%）。「?」是岳母的成績，結算時才揭曉。"
       : "數字是每局報酬率（%）。每局結算後，贏的那格會亮起來。";
 
@@ -186,47 +194,56 @@
     const days = Math.max(0, Math.round((parseDay(target) - parseDay(today)) / DAY));
     $("cd-label").textContent = settling ? `第 ${current.n} 局比完了，揭曉倒數` : `第 ${current.n} 局結算倒數`;
     $("cd-days").textContent = String(days);
-    $("cd-sub").textContent = settling
-      ? `正在跟岳母對帳，${fmtDay(current.reveal)} 公開結果`
-      : `${fmtDay(current.end)} 收盤結算，${fmtDay(current.reveal)} 公開結果`;
+    $("cd-sub").replaceChildren(
+      el("span", { class: "nb" }, settling ? "正在跟岳母對帳" : `${fmtDay(current.end)} 結算`),
+      el("span", { class: "nb" }, `${fmtDay(current.reveal)} 揭曉`));
     $("countdown").hidden = false;
   }
 
   // ---------- 對戰卡 ----------
-  function deltaSpan(r) {
-    const cls = r > 0.00005 ? "up" : r < -0.00005 ? "down" : null;
-    const arrow = r > 0.00005 ? "▲ " : r < -0.00005 ? "▼ " : "";
-    return el("span", { class: cls }, `${arrow}${pct(r)}`);
+  function renderCorners(st) {
+    const { active: r, latest, current, base } = st;
+    $("report-title").textContent = `第 ${r.n} 局報酬率`;
+    $("round-period").textContent = `${fmtDay(nextDay(r.start))} — ${fmtDay(r.end)}`;
+    const atStart = !r.settled && r.n > 1 && latest.d === r.from;
+    const milRet = r.settled ? r.milRet : atStart ? 0 : null;
+    $("me-figure").textContent = pct(latest.r);
+    $("me-sub").textContent = atStart ? "本局起點" : `${fmtMD(latest.d)} 收盤`;
+    $("mil-figure").textContent = milRet == null ? "待揭曉" : pct(milRet);
+    $("mil-sub").textContent = r.settled ? "本局結算" : atStart ? "本局起點" : `${fmtMD(r.reveal)} 公布`;
+    if (!current && r.n === 21 && st.settled.length === 21) {
+      $("final-return").textContent = `十年累計報酬率　岳母 ${pct(r.mil_nav / base - 1)}，叉傑克 ${pct(r.xjack_nav / base - 1)}`;
+      $("final-return").hidden = false;
+    }
   }
 
-  function setFigure(node, nav, base) {
-    node.replaceChildren(document.createTextNode((nav / base * 100).toFixed(2)), el("small", {}, "萬"));
-  }
-
-  function renderCorners(st, x) {
-    const { latest, series, base, settled, current } = st;
-    setFigure($("me-figure"), latest.nav, base);
-    const meSub = $("me-sub");
-    meSub.replaceChildren(document.createTextNode("累計 "), deltaSpan(latest.r));
-    if (series.length === 1) {
-      const fees = x.initial_buys.reduce((s, b) => s + b.fee, 0);
-      meSub.append(document.createTextNode(`，買進手續費 ${int(fees)} 元`));
-    } else {
-      meSub.append(document.createTextNode(`，截至 ${fmtMD(latest.d)} 收盤`));
+  function setupChart(st, history, csv) {
+    const select = $("chart-round");
+    const rounds = [st.current, ...[...st.settled].reverse()].filter(Boolean);
+    for (const r of rounds) {
+      select.append(el("option", { value: r.n }, `第 ${r.n} 局${r.settled ? "" : "（本局）"}`));
     }
-
-    const last = settled[settled.length - 1];
-    const milSub = $("mil-sub");
-    if (last) {
-      setFigure($("mil-figure"), last.mil_nav, base);
-      milSub.replaceChildren(document.createTextNode("累計 "), deltaSpan(last.mil_nav / base - 1),
-        document.createTextNode(`，第 ${last.n} 局結算`));
-    } else {
-      // 還沒結算過：顯示起點 100 萬（她是既有帳戶，起點沒有買進手續費）
-      setFigure($("mil-figure"), base, base);
-      milSub.replaceChildren(document.createTextNode(
-        `${fmtMD(st.series[0].d)} 起點，每局結算才更新${current ? `，第一次 ${fmtDay(current.reveal)}` : ""}`));
+    let view;
+    function changeRound() {
+      hideTip();
+      const round = rounds.find(r => r.n === Number(select.value));
+      const series = roundSeries(history, round);
+      view = { round, series, idx: csv ? deriveIndex(csv, series) : null };
+      $("chart-range").textContent = `${fmtDay(nextDay(round.start))} — ${fmtDay(round.end)}`;
+      renderChart(view);
     }
+    select.addEventListener("change", changeRound);
+    changeRound();
+    let raf;
+    const box = $("chart");
+    let width = box.clientWidth, height = box.clientHeight;
+    new ResizeObserver(() => {
+      if (width === box.clientWidth && height === box.clientHeight) return;
+      width = box.clientWidth;
+      height = box.clientHeight;
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => { hideTip(); renderChart(view); });
+    }).observe(box);
   }
 
   // ---------- 走勢圖 ----------
@@ -271,17 +288,20 @@
     const box = $("chart");
     const W = box.clientWidth, H = box.clientHeight;
     if (!W || !H) return;
-    const { series, settled, current, base, phase } = st;
+    const { series, round } = st;
     const narrow = W < 520;
-    const M = { top: 26, right: narrow ? 14 : 24, bottom: 28, left: 46 };
+    const compactLabels = narrow && series.length > 1;
+    const M = { top: compactLabels ? (round.settled ? 70 : 90) : 26, right: narrow ? 14 : 24, bottom: 28, left: 46 };
     const pw = W - M.left - M.right, ph = H - M.top - M.bottom;
 
     const start = series[0];
-    const milPts = [{ t: start.t, d: start.d, r: 0 }].concat(
-      settled.map((r) => ({ t: parseDay(r.settled_on || r.end), d: r.settled_on || r.end, r: r.mil_nav / base - 1 })));
-
+    const milPts = [{ t: start.t, d: start.d, r: 0 }];
+    if (round.settled) {
+      const d = round.settled_on || round.end;
+      milPts.push({ t: parseDay(d), d, r: round.milRet });
+    }
     const t0 = start.t;
-    const t1 = Math.max(series[series.length - 1].t, current ? parseDay(current.end) : 0, milPts[milPts.length - 1].t);
+    const t1 = parseDay(round.end);
     const idxPts = st.idx ? st.idx.pts : [];
     const vals = series.map((p) => p.r).concat(milPts.map((p) => p.r), idxPts.map((p) => p.r), [0]);
     let lo = Math.min(...vals), hi = Math.max(...vals);
@@ -294,7 +314,7 @@
     const X = (t) => M.left + (t - t0) / (t1 - t0) * pw;
     const Y = (r) => M.top + (hi - r) / (hi - lo) * ph;
 
-    const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "累計報酬走勢圖" });
+    const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `第 ${round.n} 局報酬率走勢圖` });
     const grid = sv("g", { class: "grid" });
     const dp = step < 0.01 ? 1 : 0;
     for (let v = lo; v <= hi + step / 2; v += step) {
@@ -308,16 +328,16 @@
 
     for (const tk of xTicks(t0, t1)) {
       const x = X(tk.t);
-      if (x < M.left + 16 || x > W - M.right - 8) continue;
+      if (x < M.left + 61 || x > W - M.right - 12) continue;
       svg.append(sv("text", { class: "tick", x, y: H - 8, "text-anchor": "middle" }, tk.label));
     }
     svg.append(sv("text", { class: "tick", x: M.left, y: H - 8, "text-anchor": "start" }, fmtMD(start.d)));
 
     // 本局結算日
-    if (current && phase !== "done") {
-      const xr = X(parseDay(current.end));
+    if (!round.settled) {
+      const xr = X(t1);
       svg.append(sv("line", { class: "round-mark", x1: xr, x2: xr, y1: M.top - 6, y2: M.top + ph }));
-      svg.append(sv("text", { class: "round-label", x: xr - 16, y: M.top - 12, "text-anchor": "end" }, `第 ${current.n} 局 ${fmtMD(current.end)} 結算`));
+      svg.append(sv("text", { class: "round-label", x: xr - 16, y: M.top - 12, "text-anchor": "end" }, `第 ${round.n} 局 ${fmtMD(round.end)} 結算`));
       const g = sv("g", { transform: `translate(${xr},${M.top - 16})` });
       g.append(sv("circle", { class: "reveal", r: 9 }));
       g.append(sv("text", { class: "reveal-q", y: 5, "text-anchor": "middle" }, "?"));
@@ -353,7 +373,15 @@
       if (byY[i].ty - byY[i - 1].ty < 22) byY[i].ty = byY[i - 1].ty + 22;
     }
     for (const o of byY) o.L.dy = o.ty - o.L.y;
-    for (const L of labels) {
+    for (const [i, L] of labels.entries()) {
+      if (compactLabels) {
+        const x = (i + 0.5) * W / labels.length;
+        const color = L.name === "岳母" ? "var(--mil)" : L.name === "叉傑克" ? "var(--me)" : "var(--idx)";
+        const text = sv("text", { x, y: 18, "text-anchor": "middle", fill: color, "font-size": 14 });
+        text.append(sv("tspan", {}, L.name), sv("tspan", { x, dy: 21, "font-weight": 700 }, L.v));
+        svg.append(text);
+        continue;
+      }
       const right = L.x > W - M.right - 150;
       const t = sv("text", { class: L.cls || "end-label", x: L.x + (right ? -10 : 10), y: L.y + (L.dy ?? -10), "text-anchor": right ? "end" : "start" });
       t.append(sv("tspan", {}, `${L.name} `), sv("tspan", { class: "end-label-sub" }, L.v));
@@ -362,7 +390,7 @@
 
     if (series.length === 1) {
       svg.append(sv("text", { class: "empty", x: M.left + pw / 2, y: M.top + ph / 2 - 16, "text-anchor": "middle" },
-        `${fmtMD(nextDay(start.d))} 開打，每個交易日收盤後畫一格`));
+        "首個交易日收盤後更新"));
     }
 
     // 互動：十字線＋提示
@@ -403,8 +431,7 @@
       return r;
     };
     const css = getComputedStyle(document.documentElement);
-    const asset = cs.st.capital ? `資產 ${int(Math.round(cs.st.capital * p.nav / cs.st.base))} 元` : null;
-    tip.append(row(css.getPropertyValue("--me"), pct(p.r), "叉傑克", asset));
+    tip.append(row(css.getPropertyValue("--me"), pct(p.r), "叉傑克"));
     const m = cs.milPts.find((q) => q.d === p.d);
     if (m) tip.append(row(css.getPropertyValue("--mil"), pct(m.r), "岳母"));
     const ip = cs.st.idx && cs.st.idx.byDay.get(p.d);
@@ -551,7 +578,7 @@
     try {
       const picks = JSON.parse(store.get("bet-picks"));
       return Object.fromEntries(Object.entries(picks).filter(([n, p]) =>
-        /^([1-9]|1[0-9]|20)$/.test(n) && ["mil", "me"].includes(p?.side) && typeof p.at === "string"));
+        /^[1-9][0-9]*$/.test(n) && Number(n) <= betSt.rounds.length && ["mil", "me"].includes(p?.side) && typeof p.at === "string"));
     } catch (e) { return {}; }
   }
   function savePick(round, side) {
@@ -607,12 +634,13 @@
     const box = $("recap");
     box.replaceChildren();
     if (!last) {
-      $("report-title").textContent = "首局戰報";
+      $("score-title").textContent = "首局戰報";
       box.append(el("p", {}, st.phase === "settling" ? "第一局已封盤，等岳母和我對完帳就公布。" : "第一局比三個月，看看誰先拿下一勝。"));
       return;
     }
     const won = side => st.settled.filter(r => r.winner === side).length;
-    $("report-title").textContent = `總比數　岳母 ${won("mil")}：${won("me")} 叉傑克`;
+    $("score-title").replaceChildren(el("span", {}, "勝場比數"),
+      el("span", {}, "岳母"), el("b", {}, `${won("mil")} : ${won("me")}`), el("span", {}, "叉傑克"));
     for (const r of [...st.settled].reverse()) {
       const t = data?.rounds.find(v => v.n === r.n);
       const gap = percent(r.milRet - r.meRet, 2);
@@ -646,7 +674,7 @@
       const rival = last.winner === "mil" ? "me" : "mil";
       if (t[rival]) {
         const who = side => side === "me" ? "我" : SIDE_NAME.mil;
-        return `第一局，${int(t[rival])} 人挺${who(rival)}，${who(last.winner)}贏了。這半年${who(rival)}能扳平嗎？`;
+        return `第一局，${int(t[rival])} 人挺${who(rival)}，${who(last.winner)}贏了。這局能扳平嗎？`;
       }
     }
     return `上局${SIDE_NAME[last.winner]}贏了。這半年，誰的報酬率高？`;
@@ -661,42 +689,48 @@
       await src.decode();
       const canvas = el("canvas", { width: 1080, height: 650 });
       const ctx = canvas.getContext("2d");
-      const team = pick.side === "mil" ? "#be3513" : "#123fb0";
-      ctx.fillStyle = "#fff9e9";
+      const team = pick.side === "mil" ? "#903f2b" : "#116763";
+      const gold = "#f5d59c";
+      const glow = ctx.createRadialGradient(861, 224, 42, 870, 220, 610);
+      glow.addColorStop(0, team);
+      glow.addColorStop(1, "#07181e");
+      ctx.fillStyle = "#07181e";
       ctx.fillRect(0, 0, 1080, 650);
-      ctx.fillStyle = team;
+      ctx.fillStyle = glow;
       ctx.fillRect(0, 0, 1080, 504);
-      ctx.save();
-      ctx.fillStyle = "#ffffff23";
-      for (let y = 6; y < 504; y += 16) {
-        for (let x = 600; x < 1080; x += 16) {
-          ctx.beginPath();
-          ctx.arc(x, y, (x - 600) / 100, 0, Math.PI * 2);
-          ctx.fill();
-        }
+      ctx.strokeStyle = "#f5d59c66";
+      ctx.lineWidth = 1;
+      for (const r of [204, 224, 230, 244, 296, 304]) {
+        ctx.beginPath();
+        ctx.arc(850, 282, r, 0, Math.PI * 2);
+        ctx.stroke();
       }
-      ctx.transform(1, 0, -0.24, 1, 0, 0);
-      ctx.fillRect(716, 0, 78, 504);
-      ctx.fillRect(804, 0, 16, 504);
-      ctx.restore();
-      ctx.fillStyle = "white";
-      ctx.font = "bold 43px sans-serif";
-      ctx.fillText("跟岳母的十年之約", 58, 96);
-      ctx.font = "900 52px sans-serif";
-      ctx.fillStyle = "#ffe277";
-      ctx.fillText(`第 ${round} 局`, 58, 227);
-      ctx.fillStyle = "white";
-      ctx.font = "900 103px sans-serif";
-      ctx.fillText(`我壓${SIDE_NAME[pick.side]}`, 52, 368, 540);
-      ctx.font = "bold 38px sans-serif";
-      ctx.fillStyle = "#ffe277";
-      ctx.fillText("你呢？這一局換你選邊！", 58, 450);
+      ctx.fillStyle = "#07181e";
+      ctx.fillRect(0, 504, 1080, 146);
       const w = 460 * src.naturalWidth / src.naturalHeight;
-      ctx.drawImage(src, 1070 - w, 44, w, 460);
-      ctx.fillStyle = "#101c32";
-      ctx.font = "bold 40px sans-serif";
-      ctx.fillText(`${fmtDay(betSt.rounds.find(r => r.n === round).reveal)} 開獎`, 58, 594);
-      ctx.fillText("bet.xjack.tw", 765, 594);
+      ctx.drawImage(src, 845 - w / 2, 44, w, 460);
+      ctx.strokeStyle = gold;
+      ctx.strokeRect(18, 18, 1044, 614);
+      ctx.setLineDash([6, 8]);
+      ctx.beginPath();
+      ctx.moveTo(18, 504);
+      ctx.lineTo(1062, 504);
+      ctx.stroke();
+      ctx.fillStyle = gold;
+      ctx.font = "900 42px Chronicle, serif";
+      ctx.fillText("跟岳母的十年之約", 62, 104);
+      ctx.font = "italic 34px Georgia, serif";
+      ctx.fillText(`Round  ${String(round).padStart(2, "0")}   /   ${betSt.rounds.length}`, 62, 199);
+      ctx.fillStyle = "#fff8e7";
+      ctx.font = "900 104px Chronicle, serif";
+      ctx.fillText(`我壓${SIDE_NAME[pick.side]}`, 56, 341, 552);
+      ctx.font = "bold 34px sans-serif";
+      ctx.fillStyle = gold;
+      ctx.fillText("換你了，這一局你壓誰？", 62, 438);
+      ctx.font = "bold 38px sans-serif";
+      ctx.fillText(`${fmtDay(betSt.rounds.find(r => r.n === round).reveal)} 揭曉`, 62, 583);
+      ctx.font = "italic 40px Georgia, serif";
+      ctx.fillText("bet.xjack.tw", 799, 583);
       const a = el("a", { download: `ten-year-bet-${round}.png`, href: canvas.toDataURL() });
       a.click();
     } catch {
@@ -718,13 +752,13 @@
     document.querySelector(".arena").classList.toggle("locked", !open || !!mine);
     if (open) {
       const r = byN.get(open.round);
-      $("pick-title").replaceChildren(el("b", {}, `第 ${open.round} 局`), mine ? "，我的票根" : "，你壓誰贏？");
+      $("pick-title").replaceChildren(el("b", {}, `第 ${open.round} 局`), mine ? "　我的票根" : "　你壓誰贏？");
       $("hook").textContent = invitation(open, mine, picks, byN, data.rounds);
       $("pick-sub").textContent = `${closeLabel(Date.parse(open.closes_at))} 截止 · ${fmtMD(r.reveal)} 揭曉`;
     } else {
       $("pick-title").textContent = "十年押注結束";
       $("hook").textContent = "感謝一起猜了這十年！";
-      $("pick-sub").textContent = "20 局都已封盤。";
+      $("pick-sub").textContent = `${st.rounds.length} 局都已封盤。`;
     }
 
     // 還沒押：顯示按鈕；押過：換成下注單
@@ -784,7 +818,8 @@
       tug.querySelector(".tug-foot").hidden = !showSplit;
       if (total && !showSplit) {
         $("crowd").replaceChildren(el("span", { class: "t-mil" }, `岳母 ${int(t.mil)} 票`),
-          "　／　", el("span", { class: "t-me" }, `叉傑克 ${int(t.me)} 票`));
+          el("span", { class: "spectators" }, "場邊票數"),
+          el("span", { class: "t-me" }, `叉傑克 ${int(t.me)} 票`));
       }
     }
 
@@ -962,22 +997,18 @@
         fetch("data/settlements.json", opts).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }),
       ]);
       const st = derive(x, s);
-      st.capital = x.capital;
       renderBoard(st);
-      renderCorners(st, x);
+      renderCorners(st);
       renderCountdown(st);
       renderReport(st);
       initBets(st);
       // 加權指數只是比較線，抓不到就不畫，不影響其他區塊
-      st.idx = await fetch("data/taiex.csv", opts)
+      const csv = await fetch("data/taiex.csv", opts)
         .then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); })
-        .then((txt) => deriveIndex(txt, st.series))
         .catch((err) => { console.warn("加權指數載入失敗", err); return null; });
       renderHoldings(x);
       $("updated").textContent = `最後更新：${fmtDay(x.as_of)} 收盤。`;
-      renderChart(st);
-      let raf = 0;
-      new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { hideTip(); renderChart(st); }); }).observe($("chart"));
+      setupChart(st, x.series, csv);
     } catch (err) {
       $("board-status").textContent = $("pick-sub").textContent = "資料載入失敗，請重新整理頁面。";
       console.error(err);

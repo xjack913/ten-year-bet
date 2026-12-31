@@ -20,20 +20,20 @@
 const ALLOWED_ORIGINS = ["https://bet.xjack.tw"];
 const UPDATE_WORKFLOW_URL =
   "https://api.github.com/repos/xjack913/ten-year-bet/actions/workflows/update.yml/dispatches";
-const ROUNDS = 20;
+const ROUNDS = 21;
 const SIDES = ["mil", "me"];
 const PER_SOURCE_LIMIT = 20; // 同一個連線來源每局最多幾注（家裡或公司共用網路會同一個來源）
 const TOKEN_RE = /^[A-Za-z0-9-]{16,64}$/;
 
 // 第 n 局截止時間：結算日 13:30 台北（= 05:30 UTC）
-// 第 1 局 2026/12/31；之後偶數局 6/30、奇數局 12/31，第 20 局 2036/6/30
+// 第 1 局 2026/12/31；之後偶數局 6/30、奇數局 12/31，第 21 局 2036/12/31
 export function closesAt(n) {
   if (n === 1) return Date.UTC(2026, 11, 31, 5, 30);
   const year = 2027 + Math.floor((n - 2) / 2);
   return n % 2 === 0 ? Date.UTC(year, 5, 30, 5, 30) : Date.UTC(year, 11, 31, 5, 30);
 }
 
-// 現在開放下注的局：第一個還沒截止的局；20 局都截止了就是 null
+// 現在開放下注的局：第一個還沒截止的局；21 局都截止了就是 null
 export function openRound(now) {
   for (let n = 1; n <= ROUNDS; n++) if (now < closesAt(n)) return n;
   return null;

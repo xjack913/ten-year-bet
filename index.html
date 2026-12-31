@@ -32,7 +32,18 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="跟岳母的十年之約：岳母 aka 波段操作派 VS 叉傑克 aka 大盤市值仔，2026 到 2036 共 21 局">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#faf7ef">
+<meta name="theme-color" content="#08181d">
+<script>
+  // 樣式載入前決定配色，避免重新整理時閃過另一種底色。
+  (() => {
+    let theme;
+    try { theme = localStorage.getItem("bet-theme"); } catch {}
+    if (theme !== "light" && theme !== "dark") {
+      theme = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+    }
+    document.documentElement.dataset.theme = theme;
+  })();
+</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231E3A5F'/%3E%3Ctext x='16' y='23' font-family='Arial' font-weight='900' font-size='19' fill='%23FF6B35' text-anchor='middle'%3E10%3C/text%3E%3C/svg%3E">
 <link rel="preload" href="assets/serif.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -50,7 +61,18 @@
       <path fill="currentColor" stroke="none" d="M13 15h8l6 8 6-8h3l-8 10 7 9h-8l-6-8-6 8h-3l8-10Z"/>
       <path d="M24 0v10M24 38v10M0 24h10M38 24h10"/>
     </svg><span>跟岳母的十年之約</span></a>
-    <nav aria-label="賽事導覽"><a href="#report">戰報</a><a href="#board-title">比數板</a><a href="#rules-title">規則</a></nav>
+    <nav aria-label="賽事導覽">
+      <a href="#report">戰報</a><a href="#board-title">比數板</a><a href="#rules-title">規則</a>
+      <button id="theme-switch" type="button" hidden>
+        <svg class="sun" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>
+        </svg>
+        <svg class="moon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M21 14A9.2 9.2 0 0 1 10 3a9.2 9.2 0 1 0 11 11Z"/>
+        </svg>
+        <span></span>
+      </button>
+    </nav>
   </div>
 </header>
 <main id="main">

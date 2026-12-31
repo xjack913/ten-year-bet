@@ -31,6 +31,34 @@
   color-scheme: dark;
 }
 
+:root[data-theme="light"] {
+  color-scheme: light;
+  --page: #f8f5ec;
+  --card: #fffefa;
+  --ink: #122e33;
+  --ink-2: #30454a;
+  --muted: #536569;
+  --line: #d8d9ce;
+  --grid: #dde2de;
+  --orange: #92601e;
+  --orange-text: #993918;
+  --blue-text: #00655c;
+  --board: #fffdf7;
+  --slat: #eef0e9;
+  --slat-win: #f6e5c5;
+  --bulb: #172f34;
+  --bulb-dim: #465c60;
+  --bulb-off: #b9c6c1;
+  --board-orange: #933e16;
+  --me: #00675e;
+  --mil: #9b3916;
+  --idx: #775b21;
+  --up: #a43e22;
+  --down: #00665d;
+  --gold: #83581e;
+  --paper: #142f34;
+}
+
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body {
@@ -56,7 +84,7 @@ a { color: var(--blue-text); text-underline-offset: 3px; }
 .face img { width: 100%; height: 100%; object-fit: cover; }
 .pick-mil .face, .t-mil .face { box-shadow: 0 0 0 3px var(--mil); }
 .pick-me .face, .t-me .face { box-shadow: 0 0 0 3px var(--me); }
-.confirm { margin-top: 14px; padding: 16px; border-radius: 12px; background: #142b31; border: 1px solid #b79966; }
+.confirm { margin-top: 14px; padding: 16px; border-radius: 12px; background: var(--card); border: 1px solid #b79966; }
 .confirm[hidden] { display: none; }
 .confirm p { margin: 0; font-size: 19px; font-weight: 700; }
 .confirm-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
@@ -107,9 +135,9 @@ a { color: var(--blue-text); text-underline-offset: 3px; }
   border: 2px solid; border-radius: 12px; font: inherit; font-size: 18px; font-weight: 700; line-height: 1.2;
   color: var(--ink); text-decoration: none; cursor: pointer; transition: background-color .15s ease-out;
 }
-.share-line { background: #133932; border-color: #06C755; }
+.share-line { background: #133932; color: #fff; border-color: #06C755; }
 .share-line:hover { background: #225443; }
-.share-fb { background: #15314c; border-color: #1877F2; }
+.share-fb { background: #15314c; color: #fff; border-color: #1877F2; }
 .share-fb:hover { background: #224b70; }
 .share-copy { background: var(--card); border-color: #AEBBCB; }
 .share-copy:hover { background: var(--page); }
@@ -130,9 +158,19 @@ a { color: var(--blue-text); text-underline-offset: 3px; }
 .log-title { margin-top: 26px !important; }
 .bet-log { max-width: none; }
 .bet-log th, .bet-log td { padding: 10px 6px; }
-.bet-log th:last-child, .bet-log td:last-child { padding-left: 18px; }
-.you-tag { display: table; margin: 2px 0 0 auto; padding: 0 7px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 13px; font-weight: 700; line-height: 1.6; }
-@media (min-width: 720px) { .you-tag { display: inline-block; margin: 0 0 0 6px; vertical-align: 2px; } }
+.data.bet-log th:last-child, .data.bet-log td:last-child { padding-left: 18px; }
+@media (min-width:761px) { .bet-log th.num { width:30%; } }
+.picked-count { display:flex; align-items:center; flex-direction:row-reverse; gap:12px; }
+.you-tag {
+  display:inline-flex; align-items:center; gap:6px; padding:4px 10px;
+  font-size:14px; line-height:1.4; font-weight:700; border-radius:6px;
+  background:var(--mil); color:var(--page);
+}
+.you-tag.t-me { background:var(--me); }
+.you-tag::before {
+  content:""; width:10px; height:6px; margin-top:-3px;
+  border-left:2px solid; border-bottom:2px solid; transform:rotate(-45deg);
+}
 .bet-log .res b { font-weight: 900; }
 .bet-log .res small { display: block; margin: 0; font-size: 14px; line-height: 1.4; }
 .res-mil { color: var(--orange-text); }
@@ -141,7 +179,7 @@ a { color: var(--blue-text); text-underline-offset: 3px; }
 .res-wait { color: var(--ink-2); }
 .my-record { margin: 12px 0 0; font-size: 17px; font-weight: 700; color: var(--ink); }
 
-/* 比數板：整頁唯一的深色，像球場的燈泡計分板 */
+/* 球場比數板 */
 .board {
   margin-top: 18px;
   background: var(--board);
@@ -256,16 +294,16 @@ a { color: var(--blue-text); text-underline-offset: 3px; }
 
 .tip {
   position: fixed; z-index: 20; pointer-events: none;
-  background: var(--ink); color: #fff;
+  background: var(--card); color: var(--ink); border: 1px solid var(--muted);
   border-radius: 10px; padding: 10px 14px; font-size: 15px; line-height: 1.5;
   box-shadow: 0 8px 24px -12px rgba(0, 0, 0, .5); min-width: 160px;
 }
-.tip .t-date { color: #C9D3E0; font-size: 14px; margin-bottom: 2px; }
+.tip .t-date { color: var(--muted); font-size: 14px; margin-bottom: 2px; }
 .tip .t-row { display: flex; align-items: center; gap: 8px; }
 .tip .t-row b { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.tip .t-row span { color: #C9D3E0; }
+.tip .t-row span { color: var(--ink-2); }
 .tip .t-key { width: 14px; height: 3px; border-radius: 2px; flex: none; }
-.tip .t-row .t-detail { margin-left: auto; padding-left: 12px; color: #fff; font-variant-numeric: tabular-nums; }
+.tip .t-row .t-detail { margin-left: auto; padding-left: 12px; color: var(--ink); font-variant-numeric: tabular-nums; }
 
 /* 規則 */
 .rules dl { margin: 16px 0 0; display: grid; grid-template-columns: 3.6em 1fr; gap: 14px 12px; }
@@ -321,6 +359,15 @@ body { background: radial-gradient(ellipse at 50% 0, #16333a 0, transparent 630p
 .brand svg { color: var(--gold); width: 42px; }
 nav { gap: 40px; font-size: 16px; font-weight: 500; letter-spacing: .1em; }
 nav a { padding-block: 12px; }
+#theme-switch {
+  display:inline-flex; align-items:center; justify-content:center; gap:7px;
+  min-height:44px; min-width:44px; padding:0 14px; border-radius:24px;
+  font:inherit; font-size:15px; background:var(--card); color:var(--ink);
+  border:1px solid var(--line); cursor:pointer;
+}
+#theme-switch:hover { border-color:var(--gold); }
+#theme-switch svg { width:21px; fill:none; stroke:var(--gold); stroke-width:1.8; stroke-linecap:round; }
+[data-theme="light"] .sun, [data-theme="dark"] .moon { display:none; }
 .top a:hover { color: var(--gold); }
 .arena { max-width: 1280px; }
 .headline { text-align: center; padding: 38px 0 30px; }
@@ -445,6 +492,27 @@ h1 b::after { content:""; position:absolute; right:-.55em; top:50%; transform:ro
 #chart-round { font:inherit; font-size:16px; padding:6px 10px; min-height:44px; background:var(--page); border:1px solid #637a7d; border-radius:6px; }
 #back-to-pick { display:block; width:fit-content; padding:12px 24px; margin:30px auto 0; border:1px solid var(--gold); border-radius:6px; text-decoration:none; color:var(--gold); }
 #back-to-pick:hover { color:var(--page); background:var(--gold); }
+
+/* 淺色海報以暖白紙面銜接兩側人像，按鈕沿用各隊的印色。 */
+[data-theme="light"] body { background:radial-gradient(ellipse at 50% 0,#fffef9,transparent 620px) no-repeat,var(--page); }
+[data-theme="light"] .mast { background:var(--card); border-color:var(--line); }
+[data-theme="light"] .panel, [data-theme="light"] .board { border:1px solid #d6d3c4; box-shadow:0 8px 22px -18px #443a2566; }
+[data-theme="light"] .report { background:linear-gradient(110deg,#fff9ec,var(--card)); }
+[data-theme="light"] .duel { background:#fff9ee; }
+[data-theme="light"] .duel::before { border-color:#91632988; }
+[data-theme="light"] .duel::after { border-color:#91632950; }
+[data-theme="light"] .pick-mil { --team:var(--mil); --flare:#dd845c; --wash:#f4c8a6; --shade:#702909; }
+[data-theme="light"] .pick-me { --team:var(--me); --flare:#4ca9a0; --wash:#b1dbce; --shade:#034940; }
+[data-theme="light"] .fighter::after {
+  background:linear-gradient(0deg,#fff9ee 0%,transparent 23%),linear-gradient(90deg,transparent 28%,#fff9ee77 51%,#fff9ee 98%);
+}
+[data-theme="light"] .identity::before { background:radial-gradient(ellipse,#fff9ee 10%,#fff9eeaa 48%,transparent 72%); }
+[data-theme="light"] .identity h2 { color:var(--ink); text-shadow:none; }
+[data-theme="light"] .motto { color:var(--ink-2); }
+[data-theme="light"] .seal { background:#fff9ee; border-radius:50%; }
+[data-theme="light"] .seal::before,[data-theme="light"] .seal::after { background:linear-gradient(transparent,#91632999); }
+[data-theme="light"] .pick-btn { background:var(--team); color:#fff; border-color:transparent; box-shadow:0 4px 10px #47341420; }
+[data-theme="light"] .pick-btn:hover:not(:disabled),[data-theme="light"] .pick-btn[aria-pressed=true] { background:var(--shade); }
 @media (min-width:761px) and (max-width:950px) {
   .duel { height:32vw; }
   .motto { font-size:13px; margin-bottom:16px; }
@@ -457,6 +525,13 @@ h1 b::after { content:""; position:absolute; right:-.55em; top:50%; transform:ro
   .brand { font-size:clamp(14px,4.2vw,22px); letter-spacing:.01em; gap:6px; }
   .brand svg { width:1.68em; }
   nav { font-size:clamp(13px,3.5vw,16px); gap:3vw; letter-spacing:0; }
+  #theme-switch { padding:0; }
+  #theme-switch span { display:none; }
+  .picked-count { flex-direction:column; align-items:flex-end; gap:3px; }
+  .you-tag { font-size:13px; padding:4px 6px; gap:4px; }
+  .data.bet-log td,.data.bet-log th { padding:10px 4px; font-size:14px; vertical-align:top; }
+  .data.bet-log th:last-child,.data.bet-log td:last-child { padding-left:12px; }
+  .data.bet-log .res small { margin:0; font-size:12px; }
   .arena { padding-inline:12px; }
   .headline { padding:22px 0 20px; }
   h1 { font-size:clamp(26px,7.5vw,50px); }
@@ -477,6 +552,8 @@ h1 b::after { content:""; position:absolute; right:-.55em; top:50%; transform:ro
   .portrait img { height:92%; mask-image:linear-gradient(black 52%,transparent 89%); }
   .identity,.pick-me .identity,.pick-mil .identity { margin:-10vw 0 0; padding-bottom:20px; width:100%; }
   .identity::before { inset:-32px 0 0; background:linear-gradient(transparent,#06151ac9 38px,#06151a33 96px,transparent); }
+  [data-theme="light"] .fighter::after { background:linear-gradient(0deg,#fff9ee 28%,transparent 58%); }
+  [data-theme="light"] .identity::before { background:linear-gradient(transparent,#fff9eeef 40px,#fff9ee 100px,transparent); }
   .identity h2 { font-size:clamp(28px,8.4vw,42px); text-shadow:0 3px 8px #061416; }
   .style-tag { font-size:clamp(16px,4.3vw,20px); margin-top:3px; letter-spacing:.1em; }
   .motto { margin:4px 0 15px; font-size:clamp(12px,3.35vw,16px); }
@@ -520,6 +597,12 @@ h1 b::after { content:""; position:absolute; right:-.55em; top:50%; transform:ro
   .seal { width:82px; }
 }
 @media (max-width:365px) {
+  .top { padding-inline:8px; }
+  nav { gap:2.25vw; }
+  .brand { gap:3px; font-size:13px; }
+  .data.bet-log td,.data.bet-log th { padding-inline:2px; font-size:13px; }
+  .data.bet-log th:last-child,.data.bet-log td:last-child { padding-left:10px; }
+  .you-tag { padding:4px 3px; font-size:12px; gap:3px; }
   #hook { max-width:100%; font-size:12.5px; }
   .spectators::before,.spectators::after { display:none; }
   #crowd { font-size:14px; }

@@ -5,6 +5,24 @@
   const DAY = 86400000;
   const $ = (id) => document.getElementById(id);
 
+  const themeSwitch = $("theme-switch");
+  function applyTheme(theme) {
+    const light = theme === "light";
+    document.documentElement.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]').content = light ? "#f8f5ec" : "#08181d";
+    const next = light ? "深色" : "淺色";
+    themeSwitch.querySelector("span").textContent = next;
+    themeSwitch.title = `切換至${next}模式`;
+    themeSwitch.setAttribute("aria-label", themeSwitch.title);
+  }
+  applyTheme(document.documentElement.dataset.theme);
+  themeSwitch.hidden = false;
+  themeSwitch.addEventListener("click", () => {
+    const theme = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+    applyTheme(theme);
+    try { localStorage.setItem("bet-theme", theme); } catch { /* 僅套用在本頁 */ }
+  });
+
   const parseDay = (s) => { const [y, m, d] = s.split("-").map(Number); return Date.UTC(y, m - 1, d); };
   const isoDay = (t) => new Date(t).toISOString().slice(0, 10);
   const fmtDay = (s) => { const [y, m, d] = s.split("-").map(Number); return `${y}/${m}/${d}`; };
@@ -834,8 +852,16 @@
       const tr = el("tr");
       tr.append(el("td", {}, `第 ${t.n} 局`));
       for (const side of ["mil", "me"]) {
-        const td = el("td", { class: "num" }, `${int(t[side])} 人`);
-        if (pick && pick.side === side) td.append(el("span", { class: "you-tag", title: "你壓這邊" }, "你"));
+        const td = el("td", { class: "num" });
+        const count = `${int(t[side])} 人`;
+        if (pick && pick.side === side) {
+          const tag = el("span", { class: `you-tag t-${side}` }, `我壓${SIDE_NAME[side]}`);
+          const group = el("span", { class: "picked-count" }, count);
+          group.append(tag);
+          td.append(group);
+        } else {
+          td.textContent = count;
+        }
         tr.append(td);
       }
       const res = el("td", { class: "res" });

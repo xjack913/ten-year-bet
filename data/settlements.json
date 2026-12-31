@@ -7,9 +7,9 @@
       "start": "2026-09-30",
       "end": "2026-12-31",
       "reveal": "2027-01-01",
-      "settled_on": null,
-      "xjack_nav": null,
-      "mil_nav": null,
+      "settled_on": "2026-12-31",
+      "xjack_nav": 8.6157,
+      "mil_nav": 8.875475,
       "post_url": null
     },
     {

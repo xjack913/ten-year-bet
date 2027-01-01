@@ -66,9 +66,14 @@ jobs:
       - name: 資源網址加版本號，避免瀏覽器拿到舊的 CSS／JS
         run: sed -i "s/__V__/$(git rev-parse --short HEAD)/g" index.html
 
+      - name: 僅發布網站內容與公開資料
+        run: |
+          mkdir _site
+          cp -R index.html robots.txt sitemap.xml llms.txt assets data _site/
+
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: _site
 
   deploy:
     needs: update

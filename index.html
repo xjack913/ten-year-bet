@@ -5,23 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>跟岳母的十年之約｜波段操作 vs 大盤 ETF 績效實驗｜叉傑克 XJack</title>
 <link rel="canonical" href="https://bet.xjack.tw/">
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "WebSite",
-  "name": "跟岳母的十年之約",
-  "url": "https://bet.xjack.tw/",
-  "inLanguage": "zh-Hant-TW"
-}
-</script>
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-5XDRZB704V"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag() { window.dataLayer.push(arguments); }
-  gtag('js', new Date());
-  gtag('config', 'G-5XDRZB704V');
-</script>
+<meta name="author" content="叉傑克 XJack">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<!-- 賽事結構化資料 -->
+<script defer src="assets/analytics.js?v=__V__"></script>
 <meta name="description" content="岳母（桐阿嬤）aka 波段操作派，對上叉傑克（桐爸）aka 大盤市值仔。第 1 局比三個月，之後每半年各自從 0% 起算，單局報酬率高的獲勝，共 21 局。查最新賽況、歷局成績和淨值算法。">
+<meta property="og:site_name" content="跟岳母的十年之約">
+<meta property="og:image:type" content="image/jpeg">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://bet.xjack.tw/">
 <meta property="og:title" content="跟岳母的十年之約">
@@ -32,6 +22,10 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="跟岳母的十年之約：岳母 aka 波段操作派 VS 叉傑克 aka 大盤市值仔，2026 到 2036 共 21 局">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="跟岳母的十年之約｜波段操作 vs 大盤 ETF">
+<meta name="twitter:description" content="岳母抓波段，叉傑克買 ETF。看每局報酬率、歷局勝負，免費猜下一場誰贏。">
+<meta name="twitter:image" content="https://bet.xjack.tw/assets/duel-share.jpg">
+<meta name="twitter:image:alt" content="岳母與叉傑克的十年投資對決，共 21 局">
 <meta name="theme-color" content="#08181d">
 <script>
   // 樣式載入前決定配色，避免重新整理時閃過另一種底色。
@@ -44,12 +38,16 @@
     document.documentElement.dataset.theme = preference === "system" ? systemTheme : preference;
   })();
 </script>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231E3A5F'/%3E%3Ctext x='16' y='23' font-family='Arial' font-weight='900' font-size='19' fill='%23FF6B35' text-anchor='middle'%3E10%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/serif.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
 <link rel="stylesheet" href="assets/style.css?v=__V__">
+<noscript><style>
+  #pick-sub, .actions, .balances, section[aria-labelledby="board-title"], section[aria-labelledby="history"],
+  .holdings, .chart-card, nav a[href="#board-title"], .faq a[href="#chart-title"] { display:none; }
+</style></noscript>
 </head>
 <body>
 <a class="skip" href="#main">跳到主要內容</a>
@@ -92,7 +90,7 @@
 <main id="main">
   <section class="wrap arena" aria-labelledby="pick-title">
     <div class="headline">
-      <h1 id="pick-title">這一局，你壓誰贏？</h1>
+      <h1><span class="sr">跟岳母的十年之約｜波段操作與大盤 ETF 績效實驗　</span><span id="pick-title">這一局，你壓誰贏？</span></h1>
       <p id="hook">岳母和我比投資，看誰這一局的報酬率高。</p>
     </div>
     <div id="pick-btns" class="duel" role="group" aria-label="預測本局報酬率較高的一方">
@@ -171,6 +169,7 @@
     </div>
     <div class="terms">
       <span id="pick-sub">正在確認開放局次…</span>
+      <noscript>開啟 JavaScript 即可參加預測。</noscript>
       <span>比本局報酬率。免費無獎品，每台裝置一票。</span>
     </div>
     <p id="my-record" class="my-record" hidden></p>
@@ -186,8 +185,8 @@
       </div>
       <p class="note">每局各自從 0% 起跑，這一局報酬率高的人贏。</p>
       <div id="final-return" hidden></div>
-      <h3 id="score-title"></h3>
-      <div id="recap"></div>
+      <h3 id="score-title">歷局結算</h3>
+      <div id="recap"><!-- 已公布戰報 --></div>
       <!-- 最新賽況 -->
     </div>
   </section>
@@ -195,7 +194,7 @@
     <div class="board">
       <div class="board-head">
         <h2 id="board-title">比數板</h2>
-        <p class="board-status" id="board-status">載入中…</p>
+        <p class="board-status" id="board-status">共 21 局</p>
       </div>
       <div class="countdown" id="countdown" hidden>
         <p class="cd-label" id="cd-label"></p>
@@ -237,6 +236,27 @@
       </table>
     </div>
 
+  </div></section>
+
+  <section class="wrap" aria-labelledby="faq"><div class="panel faq">
+    <h2 id="faq">跟岳母的十年之約，怎麼比？</h2>
+    <p>叉傑克用 70% 的 0050 和 30% 的 009826 做 ETF 試算，岳母用自己的帳戶選股做波段。兩人從 2026 年 9 月 30 日收盤起比投資報酬率，共比 21 局。</p>
+    <details id="scoring">
+      <summary>上局輸了，下一局要先追回虧損嗎？</summary>
+      <p>不用。從第 2 局起，各自以上一局結算淨值為起點，報酬率重新從 0% 計算。兩人都虧損時，跌幅較小的一方贏。<a href="#rules-title">看報酬率公式</a></p>
+    </details>
+    <details id="frequency">
+      <summary>為什麼看不到岳母每天的報酬率？</summary>
+      <p>岳母只在每局結算時提供帳戶資料。圖上的虛線只連接起點和終點，不能用來推算每天的盈虧。叉傑克的試算帳本依交易日收盤價更新。<a href="#chart-title">看單局走勢</a></p>
+    </details>
+    <details id="prediction">
+      <summary>怎麼猜勝負？可以改票嗎？</summary>
+      <p>在頁首選岳母或叉傑克，再確認送出。每台裝置每局免費猜一次，送出後不能改票。台灣時間結算日 13:30 截止，票根保存在原瀏覽器。<a href="#main">回到對戰海報</a></p>
+    </details>
+    <details id="finale">
+      <summary>什麼時候公布十年累計報酬率？</summary>
+      <p>最後一局在 2036 年 12 月 31 日結算，2037 年 1 月 1 日公布十年累計報酬率。每局勝負只看當局報酬率，勝場數另計。<a href="#report">看最新戰報</a></p>
+    </details>
   </div></section>
 
   <section class="wrap" aria-labelledby="rules-title"><div class="panel rules">
@@ -291,9 +311,11 @@
 
 <footer class="foot wrap">
   <p class="disclaimer">這不是投資建議，叉傑克也不是專家，只是公開記錄一個真實的實驗。每個人的資金、年期、能扛的風險都不一樣。</p>
-  <p>資料來源：<a href="https://www.twse.com.tw/">臺灣證券交易所</a>。<span id="updated"></span></p>
+  <p>收盤價來自<a href="https://www.twse.com.tw/">臺灣證券交易所</a>，岳母的結算成績由本人確認。<span id="updated"><!-- 收盤日期 --></span></p>
+  <p><!-- 內容日期 --></p>
+  <p>本站使用 Google Analytics 統計瀏覽、參與及分享情況。分析事件不包含你選了誰、投票識別碼或票根圖片。</p>
   <p id="views" hidden></p>
-  <p class="sig">#叉傑克 XJack · <a href="https://www.facebook.com/rqxjack" rel="noopener">FB 粉絲專頁</a> · <a href="https://xjack.tw" rel="noopener">xjack.tw</a></p>
+  <p class="sig"><a href="https://xjack.tw/">叉傑克 XJack</a> 記錄與維護 · <a href="https://www.facebook.com/rqxjack" rel="noopener">FB 粉絲專頁</a> · <a href="#faq">常見問題</a></p>
 </footer>
 
 <div class="tip" id="tip" role="status" aria-live="polite" hidden></div>

@@ -497,7 +497,7 @@ h1 b::after { content:""; position:absolute; right:-.55em; top:50%; transform:ro
 .balances #mil-figure { color:var(--mil); }
 .report .note { margin:0; }
 #final-return:not([hidden]) { color:var(--gold); padding-top:12px; }
-.report:has(#score-title:not(:empty)) .race-summary { display:none; }
+.report[data-live] .race-summary { display:none; }
 #score-title { grid-column:2; grid-row:1/3; margin:0; font-weight:500; color:var(--paper); display:flex; align-items:center; gap:18px; justify-content:center; }
 #score-title span:first-child { color:var(--muted); font-size:15px; margin-right:auto; }
 #score-title b { font:normal 35px Georgia,serif; color:var(--gold); }
@@ -649,3 +649,14 @@ h1 b::after { content:""; position:absolute; right:-.55em; top:50%; transform:ro
   .ls tbody th small { font-size:11px; }
   .terms { font-size:clamp(13px,3.6vw,14px); }
 }
+
+/* 規則摘要與可直接引用的戰報 */
+.faq > p, .faq details p { color:var(--ink-2); margin:12px 0 18px; }
+.faq details { border-top:1px solid var(--line); }
+.faq summary { padding-block:16px; cursor:pointer; font-weight:700; color:var(--paper); }
+.faq details[open] summary { padding-bottom:0; }
+.faq details:last-child:not([open]) summary { padding-bottom:0; }
+.faq a, #recap a { color:var(--gold); text-underline-offset:.2em; }
+#recap a { display:inline-block; margin-inline-start:.4em; }
+#recap p:target { outline:2px solid var(--gold); outline-offset:-2px; }
+#faq, #report, #rules-title, #chart-title, #recap p { scroll-margin-top:1rem; }

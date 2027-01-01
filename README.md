@@ -2,7 +2,7 @@
 
 https://bet.xjack.tw
 
-岳母 aka 波段操作派，對上我 aka 大盤市值仔。各拿 100 萬，2026/10/1 開打，每半年比一次報酬率，連續比十年。
+岳母 aka 波段操作派，對上我 aka 大盤市值仔。2026/9/30 收盤起算，首局三個月，之後每半年各自重新起算報酬率，共 21 局。最後一局於 2036/12/31 結算，2037/1/1 公布十年累計成績。
 
 ## 資料怎麼來
 
@@ -71,3 +71,29 @@ Worker 裡留有準時觸發的程式（Cron Trigger 呼叫 GitHub API 跑這個
 我這邊是試算帳本：買整股、手續費 0.1425%（最低 20 元）、零頭留現金、台幣計到元捨去；配息在除息日買回同一檔；每年第一個交易日再平衡回 70/30（賣出另扣 0.1% 證交稅），第一次在 2028 年初。完整規則寫在網站「怎麼比」那一段。
 
 這不是投資建議，只是公開記錄一個真實的實驗。
+
+## 首頁摘要、搜尋與分享
+
+部署時由 `scripts/render_homepage.py` 把當期試算、已公布戰報、原文連結和更新日寫進 HTML。網頁、JSON-LD、社群摘要和 sitemap 共用相同資料，台北時間未到公布日，不產生該局結算摘要。原始資料庫是公開的，尚未公開的淨值和帳戶原件不要先上傳。手動大改內容時更新 `CONTENT_DATE`，日常行情與結算日自動帶入。請在乾淨副本執行產生器，保留版本庫原始模板。
+
+- `/#report` 是最新戰報，`/#round-1` 等錨點連到已公開的歷局戰報。常見問題在 `/#faq`。
+- `robots.txt` 允許公開頁面被擷取。`llms.txt` 只提供閱讀導覽。搜尋收錄、排名或 AI 引用需由外部服務確認。
+- 離線驗證執行 `python -m unittest discover -s tests`。已安裝 Playwright 和 Chrome 的環境可再執行 `python tests/browser_analytics.py`。測試攔截所有瀏覽器請求，不會送出正式票、瀏覽量或 GA4 資料。
+
+## GA4 報表
+
+與個人網站共用資料串流，報表請篩選「主機名稱」等於 `bet.xjack.tw`。只有正式來源載入 Google tag。追蹤流量時使用工作階段來源、媒介和廣告活動。LINE、Facebook、複製邀請分別標記來源，活動名稱為 `round_局號`。
+
+| 事件 | 記錄時機 |
+| --- | --- |
+| prediction_view | 首次載入成功，這台裝置可以選邊 |
+| prediction_start、prediction_cancel | 開始選邊、按再想想 |
+| prediction_submit | 送出確認 |
+| prediction_success | 伺服器確認新增一票 |
+| prediction_duplicate | 伺服器回覆已投過，不計入成功 |
+| prediction_error、prediction_load_error | 送出失敗、初始載入失敗 |
+| ticket_download、ticket_download_error | 啟動下載票根、產圖失敗 |
+| share_click、invitation_copy、invitation_copy_error | 點開分享、複製成功、複製失敗 |
+| chart_round_change、recap_click、faq_open、theme_change | 手動切換走勢、開結算文、展開問答、切換配色 |
+
+以不重複使用者建立 `prediction_view → prediction_start → prediction_submit → prediction_success` 漏斗。以伺服器統計作為正式票數，分享點擊只表示打開分享入口。事件參數包含 `round_number`、`error_reason`、`method`、`question_id`、`theme_mode`，不傳送選邊內容、投票識別碼或票根。需要以參數切分報表時，確認資源內對應的事件範圍自訂維度。GA4 關鍵事件以 `prediction_success` 為準。

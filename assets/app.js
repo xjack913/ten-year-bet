@@ -5,6 +5,16 @@
   const DAY = 86400000;
   const $ = (id) => document.getElementById(id);
 
+  // 只傳明確列出的互動資訊，不傳 token、票選對象、票根或 API 回應。
+  function track(name, round, fields = {}) {
+    if (location.origin !== "https://bet.xjack.tw" || typeof window.gtag !== "function") return;
+    try {
+      const params = { ...fields };
+      if (Number.isInteger(round)) params.round_number = round;
+      window.gtag("event", name, params);
+    } catch { /* 分析服務故障不影響下注 */ }
+  }
+
   function initThemePicker() {
     const picker = $("theme-picker");
     const trigger = $("theme-switch");
@@ -44,6 +54,7 @@
     trigger.addEventListener("click", () => toggleOptions(options.hidden));
     for (const choice of choices) {
       choice.addEventListener("click", () => {
+        if (settings.preference !== choice.value) track("theme_change", null, { theme_mode: choice.value });
         selectTheme(choice.value);
         toggleOptions(false);
         trigger.focus();
@@ -291,7 +302,10 @@
       $("chart-range").textContent = `${fmtDay(nextDay(round.start))} — ${fmtDay(round.end)}`;
       renderChart(view);
     }
-    select.addEventListener("change", changeRound);
+    select.addEventListener("change", () => {
+      changeRound();
+      track("chart_round_change", view.round.n);
+    });
     changeRound();
     let raf;
     const box = $("chart");
@@ -677,6 +691,7 @@
       try { ok = document.execCommand("copy"); } catch (e2) { ok = false; }
       ta.remove();
     }
+    track(ok ? "invitation_copy" : "invitation_copy_error", betData?.open?.round);
     const btn = $("share-copy");
     $("pick-msg").textContent = ok
       ? "複製好了，貼到 LINE 群組或臉書給朋友吧！"
@@ -703,7 +718,7 @@
     for (const r of [...st.settled].reverse()) {
       const t = data?.rounds.find(v => v.n === r.n);
       const gap = percent(r.milRet - r.meRet, 2);
-      const p = el("p");
+      const p = el("p", { id: `round-${r.n}` });
       p.append(el("b", {}, `第 ${r.n} 局 · ${fmtDay(r.settled_on || r.end)}　`),
         el("span", { class: "nb" }, `岳母 ${pct(r.milRet)}，`),
         el("span", { class: "nb" }, `叉傑克 ${pct(r.meRet)}。`),
@@ -712,7 +727,9 @@
         p.append(el("span", { class: "nb" }, ` ${int(t.mil + t.me)} 人裡有 ${int(t[r.winner])} 人猜中。`));
       }
       if (r.post_url && /^https:\/\/(www\.)?facebook\.com\//.test(r.post_url)) {
-        p.append(el("a", { href: r.post_url, rel: "noopener" }, "看結算文"));
+        const link = el("a", { href: r.post_url, rel: "noopener" }, "看結算文");
+        link.addEventListener("click", () => track("recap_click", r.n));
+        p.append(link);
       }
       box.append(p);
     }
@@ -792,7 +809,9 @@
       ctx.fillText("bet.xjack.tw", 799, 583);
       const a = el("a", { download: `ten-year-bet-${round}.png`, href: canvas.toDataURL() });
       a.click();
+      track("ticket_download", round);
     } catch {
+      track("ticket_download_error", round);
       $("pick-msg").textContent = "無法儲存圖片，可以直接截圖保留票根。";
     }
   }
@@ -850,10 +869,13 @@
       const story = previous?.settled && previous.winner !== "tie"
         ? (mine.side === previous.winner ? "連勝" : "扳回一城") : "";
       const text = `叉傑克跟岳母比投資，第 ${open.round} 局我壓${SIDE_NAME[mine.side]}${story}。你壓誰？${fmtMD(byN.get(open.round).reveal)} 回來對答案！`;
-      const url = encodeURIComponent(SHARE_URL);
-      $("share-line").href = `https://social-plugins.line.me/lineit/share?url=${url}&text=${encodeURIComponent(text)}`;
-      $("share-fb").href = `https://www.facebook.com/sharer/sharer.php?u=${url}`;
-      shareText = `${text}\n${SHARE_URL}`;
+      const invite = source => SHARE_URL + "?utm_source=" + source +
+        "&utm_medium=referral&utm_campaign=round_" + open.round;
+      // LINE 的外連網址不夾帶個人的預測，避免進入外連統計。
+      const url = encodeURIComponent(invite("line"));
+      $("share-line").href = `https://social-plugins.line.me/lineit/share?url=${url}&text=${encodeURIComponent(`跟岳母的十年之約，第 ${open.round} 局你壓誰？`)}`;
+      $("share-fb").href = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(invite("facebook"))}`;
+      shareText = `${text}\n${invite("copy")}`;
     }
 
     // 人氣條：這一局兩邊各幾個人
@@ -934,6 +956,7 @@
       renderBets(false);
       return;
     }
+    if (pending === null) track("prediction_start", betData.open.round);
     pending = side;
     for (const b of document.querySelectorAll(".pick-btn")) b.setAttribute("aria-pressed", String(b.dataset.side === side));
     $("confirm-q").textContent = `第 ${betData.open.round} 局壓${SIDE_NAME[side]}？送出後不能更改。`;
@@ -962,12 +985,14 @@
     const msg = $("pick-msg");
     msg.textContent = "送出中…";
     const round = betData.open.round, side = pending;
+    track("prediction_submit", round);
     let placed = false;
     try {
       // 不帶 Content-Type（純文字）就不用多一趟 CORS 預檢
       const r = await fetch(BET_URL, { method: "POST", body: JSON.stringify({ round, side, token: betToken() }), cache: "no-store" });
       const res = await r.json().catch(() => ({}));
       if (r.ok && (res.status === "ok" || res.status === "already") && ["me", "mil"].includes(res.side) && Array.isArray(res.rounds)) {
+        track(res.status === "ok" ? "prediction_success" : "prediction_duplicate", round);
         savePick(round, res.side);
         betData = { open: res.open, rounds: res.rounds };
         placed = true;
@@ -976,13 +1001,17 @@
           : "下注成功！開獎那天回來看你有沒有押中。";
       } else if (res.status === "closed") {
         betData = { open: res.open, rounds: res.rounds };
+        track("prediction_error", round, { error_reason: "closed" });
         msg.textContent = "這局已截止，沒有送出這一票。";
       } else if (res.status === "limit") {
+        track("prediction_error", round, { error_reason: "limit" });
         msg.textContent = "這個網路已達本局的押注上限。";
       } else {
+        track("prediction_error", round, { error_reason: "server" });
         msg.textContent = "沒送出去，請再按一次。";
       }
     } catch (e) {
+      track("prediction_error", round, { error_reason: "network" });
       msg.textContent = "還沒收到確認，請再按一次。同一張票不會重複計算。";
     }
     busy = false;
@@ -1032,11 +1061,17 @@
     $("confirm-yes").addEventListener("click", confirmPick);
     $("confirm-no").addEventListener("click", () => {
       const side = pending;
+      if (side) track("prediction_cancel", betData?.open?.round);
       cancelPick();
       document.querySelector(`.pick-${side} .pick-btn`)?.focus();
     });
     $("save-ticket").addEventListener("click", saveTicket);
     $("share-copy").addEventListener("click", copyShare);
+    for (const method of ["line", "fb"]) {
+      $("share-" + method).addEventListener("click", () => {
+        track("share_click", betData?.open?.round, { method: method === "fb" ? "facebook" : "line" });
+      });
+    }
     const offline = () => {
       $("pick-sub").replaceChildren("暫時連不上押注區。");
       const retry = el("button", { type: "button" }, "重新載入");
@@ -1049,13 +1084,20 @@
       if (!r.ok) throw new Error(r.status);
       betData = await r.json();
       renderBets(false);
+      if (betData.open && !myPicks()[betData.open.round]) track("prediction_view", betData.open.round);
     } catch (e) {
+      track("prediction_load_error");
       offline();
     }
   }
 
   // ---------- 啟動 ----------
   async function main() {
+    for (const item of document.querySelectorAll(".faq details")) {
+      item.addEventListener("toggle", () => {
+        if (item.open) track("faq_open", null, { question_id: item.id });
+      });
+    }
     renderViews();
     try {
       const opts = { cache: "no-cache" };
@@ -1068,6 +1110,7 @@
       renderCorners(st);
       renderCountdown(st);
       renderReport(st);
+      $("report-title").parentElement.dataset.live = "true";
       initBets(st);
       // 加權指數只是比較線，抓不到就不畫，不影響其他區塊
       const csv = await fetch("data/taiex.csv", opts)
